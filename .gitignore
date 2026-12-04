@@ -26,5 +26,6 @@ android/captures/
 *.keystore
 *.jks
 
-# Netlify local state
+# Netlify local state & exported reports
 .netlify/
+*.xlsx
