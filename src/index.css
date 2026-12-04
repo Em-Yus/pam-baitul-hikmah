@@ -160,10 +160,20 @@ dialog.app-modal::backdrop {
 }
 
 /* Print styles for Kartu Pelanggan, Kartu Pengurus QR & 58mm Thermal Receipt */
+@page receipt58 {
+  size: 58mm auto;
+  margin: 2mm;
+}
+
 @media print {
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
   }
 
   .no-print {
@@ -174,32 +184,81 @@ dialog.app-modal::backdrop {
     display: block !important;
   }
 
-  dialog.app-modal {
+  /* Saat dialog modal cetak (Struk 58mm / Kartu Pelanggan / Kartu Pengurus) terbuka,
+     sembunyikan seluruh halaman web (#root) agar Ctrl+P hanya mencetak isi struk/kartu tanpa halaman kosong */
+  body:has(dialog.app-modal[open]) #root {
+    display: none !important;
+  }
+
+  body:has(dialog.app-modal[open]) dialog.app-modal[open] {
+    display: block !important;
     position: static !important;
+    inset: auto !important;
+    width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
     max-height: none !important;
     margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #ffffff !important;
     box-shadow: none !important;
+    overflow: visible !important;
   }
 
   dialog.app-modal::backdrop {
     display: none !important;
   }
 
+  body:has(dialog.app-modal[open]) dialog.app-modal[open] .modal-shell,
+  body:has(dialog.app-modal[open]) dialog.app-modal[open] .modal-body-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
   .print-thermal-58 {
-    width: 58mm !important;
+    page: receipt58;
+    width: 54mm !important;
+    max-width: 58mm !important;
     margin: 0 auto !important;
+    padding: 2mm !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
     font-family: "Courier New", Courier, monospace !important;
-    font-size: 11px !important;
+    font-size: 10.5px !important;
     line-height: 1.35 !important;
     color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .print-customer-card {
     width: 100% !important;
-    max-width: 148mm !important;
+    max-width: 180mm !important;
     margin: 0 auto !important;
-    border: 1.5px solid #000 !important;
+    border: 1.5px solid #065f46 !important;
+    box-shadow: none !important;
     page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-staff-card {
+    max-width: 86mm !important;
+    margin: 6mm auto !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

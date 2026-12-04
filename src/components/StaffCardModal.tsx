@@ -136,7 +136,7 @@ export function StaffCardModal({
     >
       <div className="space-y-4">
         {/* Visual ID Card Pengurus */}
-        <div className="mx-auto max-w-[340px] overflow-hidden rounded-2xl border-2 border-emerald-700 bg-white shadow-lg">
+        <div className="print-staff-card mx-auto max-w-[340px] overflow-hidden rounded-2xl border-2 border-emerald-700 bg-white shadow-lg">
           <div className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-emerald-500 px-5 py-5 text-center text-white">
             <p className="text-[11px] font-bold tracking-[0.2em] text-amber-200">
               KARTU PENGURUS RESMI

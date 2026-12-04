@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalDialogProps {
@@ -94,7 +95,7 @@ export function ModalDialog({
     closedby: closeOnBackdrop ? 'any' : 'closerequest',
   } as Record<string, string>;
 
-  return (
+  const modalContent = (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
@@ -102,7 +103,7 @@ export function ModalDialog({
       {...closedByAttr}
     >
       <div
-        className={`${maxWidthClass} flex max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl`}
+        className={`${maxWidthClass} modal-shell flex max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl`}
       >
         <div className="no-print flex items-start justify-between gap-3 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-amber-50 px-5 py-4">
           <div className="min-w-0">
@@ -120,8 +121,11 @@ export function ModalDialog({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className="modal-body-scroll overflow-y-auto p-5">{children}</div>
       </div>
     </dialog>
   );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
 }
