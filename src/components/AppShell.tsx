@@ -58,6 +58,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const [notifOpen, setNotifOpen] = useState(false);
   const [myCardOpen, setMyCardOpen] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [enablingPush, setEnablingPush] = useState(false);
+
+  const handleEnablePush = async () => {
+    setEnablingPush(true);
+    setPushFeedback(null);
+    try {
+      const res = await enablePushNotifications();
+      setPushFeedback(res);
+    } finally {
+      setEnablingPush(false);
+    }
+  };
 
   if (!session) return <>{children}</>;
 
@@ -328,10 +341,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!pushEnabled && (
                 <button
                   type="button"
-                  onClick={() => void enablePushNotifications()}
-                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  disabled={enablingPush}
+                  onClick={() => void handleEnablePush()}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  Aktifkan Push
+                  {enablingPush ? 'Mengaktifkan...' : 'Aktifkan Push'}
                 </button>
               )}
               {unreadNotificationsCount > 0 && (
@@ -345,6 +359,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
           </div>
+
+          {pushFeedback && (
+            <div
+              role="status"
+              className={`rounded-xl border p-3 text-xs font-medium ${
+                pushFeedback.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-300 bg-amber-50 text-amber-950'
+              }`}
+            >
+              {pushFeedback.message}
+            </div>
+          )}
 
           {myNotifications.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">Belum ada notifikasi.</p>

@@ -155,7 +155,7 @@ interface AppContextValue {
   loginCustomerByCode: (customerCode: string) => Promise<void>;
   loginWithQr: (rawQrText: string) => Promise<{ role: AuthSession['role']; name: string }>;
   logout: () => Promise<void>;
-  enablePushNotifications: () => Promise<boolean>;
+  enablePushNotifications: () => Promise<{ ok: boolean; message: string }>;
   saveCustomer: (input: SaveCustomerInput, isEdit?: boolean) => Promise<Customer>;
   deleteCustomer: (customerCode: string) => Promise<void>;
   recordMeterReading: (input: RecordMeterInput) => Promise<Bill>;
@@ -529,23 +529,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [mode, persistSession]);
 
   // --- PUSH NOTIFICATION REGISTRATION ---
-  const enablePushNotifications = useCallback(async (): Promise<boolean> => {
-    const token = await requestAndGetPushToken();
+  const enablePushNotifications = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const res = await requestAndGetPushToken();
+    if (!res.ok) {
+      return { ok: false, message: res.message };
+    }
     setPushEnabled(true);
-    if (!token || !session) return true;
+    if (!res.token || !session) return { ok: true, message: res.message };
 
     if (mode === 'firebase' && db) {
       if (session.role === 'pelanggan' && session.customerCode) {
         await updateDoc(doc(db, 'customers', session.customerCode), {
-          fcmTokens: arrayUnion(token),
+          fcmTokens: arrayUnion(res.token),
         });
       } else {
         await updateDoc(doc(db, 'users', session.uid), {
-          fcmTokens: arrayUnion(token),
+          fcmTokens: arrayUnion(res.token),
         });
       }
     }
-    return true;
+    return { ok: true, message: res.message };
   }, [mode, session]);
 
   // --- NOTIFICATIONS HELPER ---

@@ -19,6 +19,12 @@ export function CustomerPortalPage() {
 
   const [cardOpen, setCardOpen] = useState(false);
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
+  const [pushMsg, setPushMsg] = useState<string>('');
+
+  const handleEnablePush = async () => {
+    const res = await enablePushNotifications();
+    setPushMsg(res.message);
+  };
 
   const customer = useMemo(
     () => customers.find((c) => c.customerCode === session?.customerCode) || null,
@@ -106,7 +112,7 @@ export function CustomerPortalPage() {
           {!pushEnabled && (
             <button
               type="button"
-              onClick={() => void enablePushNotifications()}
+              onClick={() => void handleEnablePush()}
               className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-700/60 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
             >
               <Bell className="h-4 w-4" />
@@ -114,6 +120,11 @@ export function CustomerPortalPage() {
             </button>
           )}
         </div>
+        {pushMsg && (
+          <p className="mt-2.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-medium text-emerald-50">
+            {pushMsg}
+          </p>
+        )}
       </section>
 
       {/* Riwayat Tagihan Bulanan */}

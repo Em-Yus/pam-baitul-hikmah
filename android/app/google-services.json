@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "250825072601",
+    "project_id": "pam-baitul-hikmah",
+    "storage_bucket": "pam-baitul-hikmah.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:250825072601:android:9585286fce341d37cf83c8",
+        "android_client_info": {
+          "package_name": "com.emyus.pambahi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAK1SSihUn0Pk4fVTEvTHiotdEo7cQUaBk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
