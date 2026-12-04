@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Bell,
   CheckCheck,
   CloudOff,
+  Download,
   Droplets,
   FileSpreadsheet,
   Gauge,
@@ -28,6 +29,7 @@ import { ModalDialog } from './ModalDialog';
 import { StaffCardModal } from './StaffCardModal';
 import { CustomerCardModal } from './CustomerCardModal';
 import { formatDateTimeId } from '../utils/format';
+import { applyOtaUpdateNow, checkAndDownloadOtaUpdate } from '../services/otaService';
 
 interface NavItem {
   to: string;
@@ -58,6 +60,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const [notifOpen, setNotifOpen] = useState(false);
   const [myCardOpen, setMyCardOpen] = useState(false);
+  const [otaUpdate, setOtaUpdate] = useState<{ bundleId: string; version: string } | null>(null);
+
+  // Cek pembaruan OTA secara otomatis di latar belakang pada APK Android saat online
+  useEffect(() => {
+    if (!isOnline) return;
+    const timer = setTimeout(() => {
+      void checkAndDownloadOtaUpdate().then((res) => {
+        if (res.status === 'ready' && res.bundleId && res.version) {
+          setOtaUpdate({ bundleId: res.bundleId, version: res.version });
+        }
+      });
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [isOnline]);
 
   if (!session) return <>{children}</>;
 
@@ -263,6 +279,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
         </header>
+
+        {/* Banner Update OTA Tersedia (Khusus Android APK) */}
+        {otaUpdate && (
+          <div className="no-print mx-auto mt-3 max-w-6xl px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3 text-xs shadow-xs">
+              <div className="flex items-center gap-2 text-emerald-950">
+                <Download className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>
+                  <strong>Pembaruan aplikasi ({otaUpdate.version}) siap!</strong> Tidak perlu
+                  unduh APK ulang.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void applyOtaUpdateNow(otaUpdate.bundleId)}
+                className="rounded-xl bg-emerald-600 px-3.5 py-1.5 font-extrabold text-white shadow-xs hover:bg-emerald-700"
+              >
+                Terapkan Sekarang
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Page Content */}
         <main className="mx-auto max-w-6xl px-4 pt-5 pb-24 lg:pb-10">{children}</main>

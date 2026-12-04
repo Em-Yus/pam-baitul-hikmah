@@ -97,3 +97,14 @@ Lalu di Android Studio pilih **Build → Build Bundle(s) / APK(s) → Build APK(
 1. Nyalakan printer thermal 58mm Anda (VSC / Panda / Eppos / Iware / RPP02N / MTP-II).
 2. Buka **Pengaturan Bluetooth HP Android** → pasangkan (*Pair*) printer tersebut (PIN default umumnya `0000` atau `1234`).
 3. Buka aplikasi **Air Satelit Baitul Hikmah** di HP → menu **Atur / Pengaturan** → klik **Cari Printer Bluetooth yang Sudah Di-Pair** → pilih printer → klik **Uji Cetak 58mm**.
+
+---
+
+## 5. Update Aplikasi Android Secara OTA (Otomatis, Tanpa Build Ulang APK)
+
+Mulai **v1.1.0**, aplikasi Android sudah tertanam plugin **`@capgo/capacitor-updater`** (self-hosted gratis di Netlify):
+- Setiap kali deploy ke Netlify (`npm run build:netlify` atau `netlify deploy --prod`), otomatis terbit `/ota/version.json` dan `/ota/bundle.zip`.
+- Saat HP Android online, aplikasi otomatis mengunduh pembaruan di latar belakang dan menampilkan tombol **Terapkan Sekarang** (atau langsung aktif saat aplikasi dibuka ulang) — tetap **100% offline-first** dan tanpa instal ulang `.apk`.
+- Anda juga bisa cek manual kapan saja melalui menu **Pengaturan → Cek Pembaruan OTA Sekarang**.
+- **Build `.apk` ulang hanya diperlukan** jika ada perubahan kode native Android (seperti `AndroidManifest.xml` atau `ThermalPrinterPlugin.java`).
+

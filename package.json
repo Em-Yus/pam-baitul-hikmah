@@ -1,11 +1,12 @@
 {
   "name": "air-satelit-baitul-hikmah",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:netlify": "npm run build && node scripts/build-ota.mjs",
     "preview": "vite preview",
     "cap:sync": "npm run build && npx cap sync android",
     "cap:open": "npx cap open android"
@@ -16,6 +17,7 @@
     "@capacitor/filesystem": "^7.1.2",
     "@capacitor/push-notifications": "^7.0.1",
     "@capacitor/share": "^7.0.1",
+    "@capgo/capacitor-updater": "^7.53.0",
     "firebase": "^11.6.1",
     "firebase-admin": "^13.3.0",
     "html5-qrcode": "^2.3.8",
@@ -34,6 +36,7 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "@vitejs/plugin-react": "^4.4.1",
+    "adm-zip": "^0.6.1",
     "tailwindcss": "^4.1.6",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",

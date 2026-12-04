@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Bluetooth,
   CheckCircle2,
+  Download,
   Plus,
   Printer,
   QrCode,
@@ -10,6 +11,7 @@ import {
   RotateCcw,
   Settings2,
   ShieldCheck,
+  Smartphone,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -24,6 +26,13 @@ import {
 } from '../services/printerService';
 import { ModalDialog } from '../components/ModalDialog';
 import { StaffCardModal } from '../components/StaffCardModal';
+import {
+  applyOtaUpdateNow,
+  checkAndDownloadOtaUpdate,
+  getCurrentOtaInfo,
+  type CurrentAppVersionInfo,
+  type OtaCheckResult,
+} from '../services/otaService';
 
 export function SettingsPage() {
   const {
@@ -45,6 +54,26 @@ export function SettingsPage() {
   const [pairedDevices, setPairedDevices] = useState<BluetoothDeviceInfo[]>([]);
   const [btLoading, setBtLoading] = useState(false);
   const [btMsg, setBtMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // State Update Otomatis (OTA)
+  const [otaInfo, setOtaInfo] = useState<CurrentAppVersionInfo | null>(null);
+  const [otaChecking, setOtaChecking] = useState(false);
+  const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
+
+  useEffect(() => {
+    void getCurrentOtaInfo().then(setOtaInfo);
+  }, []);
+
+  const handleCheckOta = async () => {
+    setOtaChecking(true);
+    setOtaResult(null);
+    try {
+      const res = await checkAndDownloadOtaUpdate();
+      setOtaResult(res);
+    } finally {
+      setOtaChecking(false);
+    }
+  };
 
   // State Pengaturan Tarif & Profil (Super Admin)
   const [orgName, setOrgName] = useState(settings.orgName);
@@ -285,6 +314,72 @@ export function SettingsPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      {/* SECTION 1B: UPDATE OTOMATIS APLIKASI (OTA SELF-HOSTED) */}
+      <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
+              <Smartphone className="h-5 w-5 text-emerald-600" />
+              Versi Aplikasi &amp; Update Otomatis (OTA)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Pembaruan tampilan &amp; fitur diunduh langsung dari server Netlify tanpa perlu instal
+              ulang file `.apk`.
+            </p>
+          </div>
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
+            Versi: {otaInfo?.bundleVersion || __APP_VERSION__}
+          </span>
+        </div>
+
+        {otaResult && (
+          <div
+            role="status"
+            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
+              otaResult.status === 'ready'
+                ? 'border-amber-300 bg-amber-50 text-amber-950'
+                : otaResult.status === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-800'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+            }`}
+          >
+            <div className="flex items-start gap-2">
+              {otaResult.status === 'error' ? (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              )}
+              <span>
+                {otaResult.message}
+                {otaResult.sizeKb ? ` (${otaResult.sizeKb} KB)` : ''}
+              </span>
+            </div>
+            {otaResult.status === 'ready' && otaResult.bundleId && (
+              <button
+                type="button"
+                onClick={() => void applyOtaUpdateNow(otaResult.bundleId!)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Terapkan Sekarang
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="mt-3">
+          <button
+            type="button"
+            disabled={otaChecking}
+            onClick={() => void handleCheckOta()}
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${otaChecking ? 'animate-spin' : ''}`} />
+            {otaChecking ? 'Mengecek & Mengunduh Update...' : 'Cek Pembaruan OTA Sekarang'}
+          </button>
+        </div>
       </section>
 
       {/* SECTION 2: TARIF & KOP ORGANISASI (Super Admin) */}
