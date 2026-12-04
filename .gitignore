@@ -3,10 +3,12 @@ node_modules/
 dist/
 dist-ssr/
 
-# Environment variables (JANGAN pernah commit .env ke Git!)
+# Environment variables & Firebase Admin keys (JANGAN pernah commit ke Git!)
 .env
 .env.local
 .env.*.local
+*firebase-adminsdk*.json
+service-account*.json
 
 # Logs & OS
 *.log
