@@ -44,6 +44,7 @@ import {
   parseQrPayload,
 } from '../utils/format';
 import { requestAndGetPushToken, triggerPushNotification } from '../services/pushService';
+import { getApiUrl } from '../lib/api';
 
 const DEMO_STORAGE_KEY = 'asbh_demo_db_v1';
 const SESSION_STORAGE_KEY = 'asbh_session_v1';
@@ -486,7 +487,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         if (!auth) throw new Error('Firebase Auth belum terkonfigurasi.');
 
-        const res = await fetch('/api/qr-login', {
+        const res = await fetch(getApiUrl('/api/qr-login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ qrToken: parsed.qrToken }),

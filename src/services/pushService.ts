@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import { app, isFirebaseConfigured, VAPID_KEY } from '../lib/firebase';
+import { getApiUrl } from '../lib/api';
 
 export async function requestAndGetPushToken(): Promise<string | null> {
   if (!isFirebaseConfigured) {
@@ -86,7 +87,7 @@ export async function triggerPushNotification(payload: {
   if (!isFirebaseConfigured || !payload.tokens.length || !navigator.onLine) return;
 
   try {
-    await fetch('/api/send-push', {
+    await fetch(getApiUrl('/api/send-push'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
