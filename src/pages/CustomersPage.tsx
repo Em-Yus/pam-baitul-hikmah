@@ -32,7 +32,6 @@ export function CustomersPage() {
   const [cardCustomer, setCardCustomer] = useState<Customer | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
 
-  const [customerCode, setCustomerCode] = useState('');
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
@@ -43,6 +42,15 @@ export function CustomersPage() {
 
   const canEdit = session ? canManageCustomers(session.role) : false;
   const canDelete = session ? canDeleteCustomer(session.role) : false;
+
+  const nextAutoCode = useMemo(() => {
+    const maxNum = customers.reduce((max, c) => {
+      const match = c.customerCode.match(/(\d+)$/);
+      const n = match ? Number(match[1]) : 0;
+      return Math.max(max, n);
+    }, 0);
+    return `BH-${String(maxNum + 1).padStart(3, '0')}`;
+  }, [customers]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +69,6 @@ export function CustomersPage() {
 
   const openAdd = () => {
     setEditing(null);
-    setCustomerCode('');
     setName('');
     setAddress('');
     setPhone('');
@@ -73,7 +80,6 @@ export function CustomersPage() {
 
   const openEdit = (c: Customer) => {
     setEditing(c);
-    setCustomerCode(c.customerCode);
     setName(c.name);
     setAddress(c.address);
     setPhone(c.phone);
@@ -90,7 +96,7 @@ export function CustomersPage() {
     try {
       await saveCustomer(
         {
-          customerCode: customerCode.trim() || undefined,
+          customerCode: editing ? editing.customerCode : undefined,
           name,
           address,
           phone,
@@ -351,19 +357,20 @@ export function CustomersPage() {
             </div>
           )}
 
-          <div>
-            <label htmlFor="cust-code" className="block text-xs font-bold text-slate-700">
-              ID Pelanggan (Opsional — otomatis BH-00X jika kosong)
-            </label>
-            <input
-              id="cust-code"
-              type="text"
-              disabled={Boolean(editing)}
-              value={customerCode}
-              onChange={(e) => setCustomerCode(e.target.value.toUpperCase())}
-              placeholder="Contoh: BH-006"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold uppercase disabled:bg-slate-100"
-            />
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+            <div>
+              <p className="text-[11px] font-semibold text-emerald-800">
+                {editing ? 'ID Pelanggan' : 'ID Pelanggan (Dibuat Otomatis)'}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {editing
+                  ? 'Kode unik pelanggan & QR tidak berubah.'
+                  : 'Nomor urut otomatis saat disimpan.'}
+              </p>
+            </div>
+            <span className="rounded-lg border border-emerald-300 bg-white px-3 py-1 text-sm font-extrabold tracking-wider text-emerald-950">
+              {editing ? editing.customerCode : nextAutoCode}
+            </span>
           </div>
 
           <div>
@@ -374,6 +381,7 @@ export function CustomersPage() {
               id="cust-name"
               type="text"
               required
+              autoFocus
               autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
