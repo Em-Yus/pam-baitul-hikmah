@@ -149,9 +149,14 @@ export async function checkAndDownloadOtaUpdate(): Promise<OtaCheckResult> {
     );
 
     if (!targetBundle) {
+      if (!remote.sha256) {
+        throw new Error('Manifest OTA belum memiliki checksum SHA-256.');
+      }
+      const downloadUrl = `${remote.url}${remote.url.includes('?') ? '&' : '?'}v=${encodeURIComponent(remote.version)}`;
       targetBundle = await CapacitorUpdater.download({
-        url: remote.url,
+        url: downloadUrl,
         version: remote.version,
+        checksum: remote.sha256.toLowerCase(),
       });
     }
 
