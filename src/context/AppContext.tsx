@@ -150,6 +150,8 @@ interface AppContextValue {
   isOnline: boolean;
   hasPendingSync: boolean;
   session: AuthSession | null;
+  forcedLogoutReason: string;
+  clearForcedLogoutReason: () => void;
   settings: AppSettings;
   staffUsers: StaffUser[];
   customers: Customer[];
@@ -193,6 +195,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [hasPendingSync, setHasPendingSync] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [forcedLogoutReason, setForcedLogoutReason] = useState('');
+
+  const clearForcedLogoutReason = useCallback(() => {
+    setForcedLogoutReason('');
+  }, []);
 
   const [session, setSession] = useState<AuthSession | null>(() => {
     try {
@@ -287,7 +294,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const userSnap = await getDoc(doc(db, 'users', fbUser.uid));
           if (userSnap.exists()) {
             const data = userSnap.data() as StaffUser;
-            if (data.active !== false) {
+            if (data.active === false) {
+              setForcedLogoutReason(
+                'Akun Anda telah dinonaktifkan oleh Super Admin. Hubungi pengurus untuk informasi lebih lanjut.'
+              );
+              persistSession(null);
+              await signOut(auth!).catch(() => undefined);
+            } else {
               persistSession({
                 role: data.role,
                 uid: fbUser.uid,
@@ -296,9 +309,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 qrToken: data.qrToken,
               });
             }
+          } else {
+            setForcedLogoutReason('Akun pengurus Anda tidak terdaftar atau telah dihapus.');
+            persistSession(null);
+            await signOut(auth!).catch(() => undefined);
           }
-        } catch {
-          // Saat offline, pertahankan session yang sudah tersimpan di localStorage
+        } catch (err) {
+          const code = (err as { code?: string })?.code || '';
+          if (code === 'permission-denied') {
+            setForcedLogoutReason(
+              'Akun Anda telah dinonaktifkan oleh Super Admin. Hubungi pengurus untuk informasi lebih lanjut.'
+            );
+            persistSession(null);
+            await signOut(auth!).catch(() => undefined);
+          }
+          // Saat benar-benar offline (unavailable), pertahankan session lokal
         }
       }
       setLoading(false);
@@ -369,6 +394,122 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [mode, persistSession]);
 
+  // --- REALTIME SESSION WATCHDOG (MODE DEMO) ---
+  useEffect(() => {
+    if (mode !== 'demo' || !session) return;
+
+    if (session.role === 'pelanggan') {
+      const cust = customers.find((c) => c.customerCode === session.customerCode);
+      if (customers.length > 0 && (!cust || cust.active === false)) {
+        setForcedLogoutReason('Akses akun pelanggan ini sedang tidak aktif atau telah dihapus.');
+        persistSession(null);
+      }
+      return;
+    }
+
+    const staff = staffUsers.find((u) => u.uid === session.uid);
+    if (staffUsers.length > 0 && (!staff || staff.active === false)) {
+      setForcedLogoutReason(
+        'Akun Anda telah dinonaktifkan atau dihapus oleh Super Admin. Anda otomatis dikeluarkan.'
+      );
+      persistSession(null);
+    } else if (staff && (staff.role !== session.role || staff.name !== session.name)) {
+      persistSession({
+        ...session,
+        role: staff.role,
+        name: staff.name,
+        email: staff.email,
+        qrToken: staff.qrToken,
+      });
+    }
+  }, [customers, mode, persistSession, session, staffUsers]);
+
+  // --- REALTIME SESSION WATCHDOG (FIREBASE): OTOMATIS LOGOUT SEKETIKA SAAT DINONAKTIFKAN / DIHAPUS ---
+  useEffect(() => {
+    if (mode !== 'firebase' || !db || !session) return;
+
+    const forceSignOut = (reason: string) => {
+      setForcedLogoutReason(reason);
+      persistSession(null);
+      if (auth?.currentUser) {
+        void signOut(auth).catch(() => undefined);
+      }
+    };
+
+    if (session.role === 'pelanggan' && session.customerCode) {
+      const unsubCust = onSnapshot(
+        doc(db, 'customers', session.customerCode),
+        (snap) => {
+          if (!snap.exists() && !snap.metadata.fromCache) {
+            forceSignOut('Data pelanggan Anda telah dihapus oleh pengurus.');
+            return;
+          }
+          if (snap.exists()) {
+            const data = snap.data() as Customer;
+            if (data.active === false) {
+              forceSignOut('Status pelanggan Anda sedang dinonaktifkan oleh pengurus.');
+            }
+          }
+        },
+        () => undefined
+      );
+      return () => unsubCust();
+    }
+
+    const activeUid = session.uid;
+    const unsubSelf = onSnapshot(
+      doc(db, 'users', activeUid),
+      (snap) => {
+        if (!snap.exists() && !snap.metadata.fromCache) {
+          forceSignOut(
+            'Akun pengurus Anda telah dihapus oleh Super Admin. Anda otomatis dikeluarkan.'
+          );
+          return;
+        }
+        if (snap.exists()) {
+          const data = snap.data() as StaffUser;
+          if (data.active === false) {
+            forceSignOut(
+              'Akun Anda telah dinonaktifkan oleh Super Admin. Anda otomatis dikeluarkan.'
+            );
+            return;
+          }
+          setSession((prev) => {
+            if (!prev || prev.uid !== activeUid) return prev;
+            if (
+              data.role === prev.role &&
+              data.name === prev.name &&
+              data.email === prev.email &&
+              data.qrToken === prev.qrToken
+            ) {
+              return prev;
+            }
+            const next: AuthSession = {
+              ...prev,
+              role: data.role,
+              name: data.name,
+              email: data.email,
+              qrToken: data.qrToken,
+            };
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+            return next;
+          });
+        }
+      },
+      (err) => {
+        // Saat Super Admin menonaktifkan akun, firestore.rules langsung menolak akses baca users/{uid}
+        // dengan kode 'permission-denied' -> langsung tendang keluar seketika!
+        if (err.code === 'permission-denied') {
+          forceSignOut(
+            'Akun Anda telah dinonaktifkan oleh Super Admin. Anda otomatis dikeluarkan.'
+          );
+        }
+      }
+    );
+
+    return () => unsubSelf();
+  }, [mode, persistSession, session?.uid, session?.role, session?.customerCode]);
+
   // --- AUTH ---
   const loginStaffWithEmail = useCallback(
     async (email: string, password: string) => {
@@ -376,6 +517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!normalizedEmail || !password) {
         throw new Error('Email dan password wajib diisi.');
       }
+      setForcedLogoutReason('');
 
       if (mode === 'demo') {
         const snap = loadDemoDb();
@@ -402,7 +544,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!auth || !db) throw new Error('Firebase belum terkonfigurasi.');
-      const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+      let cred;
+      try {
+        cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+      } catch (err) {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/user-disabled') {
+          throw new Error('Akun Anda sedang dinonaktifkan oleh Super Admin. Tidak dapat login.');
+        }
+        if (
+          code === 'auth/invalid-credential' ||
+          code === 'auth/wrong-password' ||
+          code === 'auth/user-not-found'
+        ) {
+          throw new Error('Email atau password salah. Silakan periksa kembali.');
+        }
+        throw err;
+      }
       const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
       if (!userSnap.exists()) {
         await signOut(auth);
@@ -428,6 +586,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (rawCode: string) => {
       const code = rawCode.trim().toUpperCase();
       if (!code) throw new Error('Masukkan ID / Nomor Pelanggan terlebih dahulu.');
+      setForcedLogoutReason('');
 
       if (mode === 'demo') {
         const snap = loadDemoDb();
@@ -1485,6 +1644,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isOnline,
     hasPendingSync,
     session,
+    forcedLogoutReason,
+    clearForcedLogoutReason,
     settings,
     staffUsers,
     customers,

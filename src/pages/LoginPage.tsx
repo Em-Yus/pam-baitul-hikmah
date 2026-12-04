@@ -13,7 +13,15 @@ import { useApp } from '../context/AppContext';
 import { QrScannerModal } from '../components/QrScannerModal';
 
 export function LoginPage() {
-  const { mode, settings, loginStaffWithEmail, loginCustomerByCode, loginWithQr } = useApp();
+  const {
+    mode,
+    settings,
+    forcedLogoutReason,
+    clearForcedLogoutReason,
+    loginStaffWithEmail,
+    loginCustomerByCode,
+    loginWithQr,
+  } = useApp();
 
   const [tab, setTab] = useState<'pelanggan' | 'staf'>('pelanggan');
   const [customerCode, setCustomerCode] = useState('');
@@ -104,6 +112,7 @@ export function LoginPage() {
                 onClick={() => {
                   setTab('pelanggan');
                   setErrorMsg('');
+                  clearForcedLogoutReason();
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                   tab === 'pelanggan'
@@ -121,6 +130,7 @@ export function LoginPage() {
                 onClick={() => {
                   setTab('staf');
                   setErrorMsg('');
+                  clearForcedLogoutReason();
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                   tab === 'staf'
@@ -133,13 +143,13 @@ export function LoginPage() {
               </button>
             </div>
 
-            {errorMsg && (
+            {(errorMsg || forcedLogoutReason) && (
               <div
                 role="alert"
                 className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                <span>{errorMsg}</span>
+                <span>{errorMsg || forcedLogoutReason}</span>
               </div>
             )}
 

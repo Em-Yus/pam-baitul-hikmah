@@ -31,9 +31,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Akun Staf: hanya staf aktif bisa membaca, hanya Super Admin bisa mengelola user/QR token
+    // Akun Staf: staf aktif bisa membaca daftar staf; user login tetap bisa membaca dokumennya sendiri
+    // agar perubahan status active=false langsung terdeteksi realtime untuk auto-logout seketika
     match /users/{uid} {
-      allow read: if isActiveStaff();
+      allow read: if isActiveStaff() || (isSignedIn() && request.auth.uid == uid);
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']));
     }

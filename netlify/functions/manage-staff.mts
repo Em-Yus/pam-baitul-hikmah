@@ -266,6 +266,9 @@ export default async (req: Request): Promise<Response> => {
       await db.collection('users').doc(uid).update({ active });
       try {
         await auth.updateUser(uid, { disabled: !active });
+        if (!active) {
+          await auth.revokeRefreshTokens(uid);
+        }
       } catch {
         // Abaikan jika user belum terdaftar di Firebase Auth
       }
