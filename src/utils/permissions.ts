@@ -37,6 +37,10 @@ export function canManageCustomers(role: UserRole): boolean {
   return role === 'super_admin' || role === 'bendahara';
 }
 
+export function canDeleteCustomer(role: UserRole): boolean {
+  return role === 'super_admin' || role === 'bendahara';
+}
+
 export function canRecordMeter(role: UserRole): boolean {
   return role === 'super_admin' || role === 'bendahara' || role === 'penagih';
 }

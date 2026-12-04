@@ -155,6 +155,7 @@ interface AppContextValue {
   logout: () => Promise<void>;
   enablePushNotifications: () => Promise<boolean>;
   saveCustomer: (input: SaveCustomerInput, isEdit?: boolean) => Promise<Customer>;
+  deleteCustomer: (customerCode: string) => Promise<void>;
   recordMeterReading: (input: RecordMeterInput) => Promise<Bill>;
   recordPayment: (input: RecordPaymentInput) => Promise<Payment[]>;
   verifyDeposits: (paymentIds: string[]) => Promise<void>;
@@ -635,6 +636,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return customer;
     },
     [customers, mode, mutateDemoDb]
+  );
+
+  // --- DELETE CUSTOMER (SUPER ADMIN & BENDAHARA) ---
+  const deleteCustomer = useCallback(
+    async (customerCode: string): Promise<void> => {
+      if (!session || (session.role !== 'super_admin' && session.role !== 'bendahara')) {
+        throw new Error('Hanya Super Admin atau Bendahara Musholla yang dapat menghapus pelanggan.');
+      }
+
+      const code = customerCode.trim().toUpperCase();
+      if (!code) throw new Error('ID Pelanggan tidak valid.');
+
+      if (mode === 'demo') {
+        mutateDemoDb((prev) => ({
+          ...prev,
+          customers: prev.customers.filter((c) => c.customerCode !== code),
+          bills: prev.bills.filter((b) => b.customerCode !== code),
+        }));
+        return;
+      }
+
+      if (!db) throw new Error('Database belum terkonfigurasi.');
+
+      const relatedBillIds = bills
+        .filter((b) => b.customerCode === code)
+        .map((b) => b.billId);
+
+      // Firestore batch limit 500 operasi — aman untuk riwayat tagihan per pelanggan
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'customers', code));
+      relatedBillIds.forEach((billId) => {
+        batch.delete(doc(db!, 'bills', billId));
+      });
+      await batch.commit();
+    },
+    [bills, mode, mutateDemoDb, session]
   );
 
   // --- RECORD METER READING (INPUT JUMLAH KIBIK) ---
@@ -1148,6 +1185,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     logout,
     enablePushNotifications,
     saveCustomer,
+    deleteCustomer,
     recordMeterReading,
     recordPayment,
     verifyDeposits,

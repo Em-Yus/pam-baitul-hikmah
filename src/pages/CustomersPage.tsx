@@ -2,15 +2,17 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   Edit3,
   Gauge,
   Plus,
   QrCode,
   Search,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { canManageCustomers } from '../utils/permissions';
+import { canDeleteCustomer, canManageCustomers } from '../utils/permissions';
 import { formatPeriod, formatRupiah, parseQrPayload } from '../utils/format';
 import { ModalDialog } from '../components/ModalDialog';
 import { CustomerCardModal } from '../components/CustomerCardModal';
@@ -18,12 +20,15 @@ import { QrScannerModal } from '../components/QrScannerModal';
 import type { Customer } from '../types';
 
 export function CustomersPage() {
-  const { session, settings, customers, bills, saveCustomer } = useApp();
+  const { session, settings, customers, bills, saveCustomer, deleteCustomer } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'arrears' | 'clear'>('all');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState<Customer | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [cardCustomer, setCardCustomer] = useState<Customer | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
 
@@ -37,6 +42,7 @@ export function CustomersPage() {
   const [formError, setFormError] = useState('');
 
   const canEdit = session ? canManageCustomers(session.role) : false;
+  const canDelete = session ? canDeleteCustomer(session.role) : false;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -98,6 +104,20 @@ export function CustomersPage() {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan data pelanggan.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingTarget) return;
+    setDeletingBusy(true);
+    setDeleteError('');
+    try {
+      await deleteCustomer(deletingTarget.customerCode);
+      setDeletingTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data pelanggan.');
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -283,9 +303,24 @@ export function CustomersPage() {
                           type="button"
                           onClick={() => openEdit(c)}
                           aria-label={`Edit ${c.name}`}
+                          title="Edit pelanggan"
                           className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeletingTarget(c);
+                          }}
+                          aria-label={`Hapus ${c.name}`}
+                          title="Hapus pelanggan"
+                          className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -424,6 +459,68 @@ export function CustomersPage() {
             </button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Modal Konfirmasi Hapus Pelanggan (Super Admin & Bendahara) */}
+      <ModalDialog
+        open={Boolean(deletingTarget)}
+        onClose={() => !deletingBusy && setDeletingTarget(null)}
+        title="Hapus Data Pelanggan?"
+        subtitle="Tindakan ini akan menghapus data pelanggan secara permanen"
+        maxWidthClass="w-[min(94vw,440px)]"
+      >
+        {deletingTarget && (
+          <div className="space-y-4">
+            {deleteError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs text-slate-800">
+              <p className="font-extrabold text-red-900">
+                {deletingTarget.customerCode} — {deletingTarget.name}
+              </p>
+              <p className="mt-0.5 text-slate-600">{deletingTarget.address || 'Tanpa alamat'}</p>
+              {deletingTarget.totalArrears > 0 && (
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1 font-bold text-amber-950">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                  Pelanggan masih memiliki tunggakan {formatRupiah(deletingTarget.totalArrears)}
+                </p>
+              )}
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-600">
+              Data pelanggan dan daftar tagihannya akan dihapus permanen. Riwayat kas pembayaran
+              yang sudah tercatat sebelumnya tetap dipertahankan untuk arsip pembukuan bendahara.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingBusy}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:opacity-60"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {deletingBusy ? 'Menghapus...' : 'Ya, Hapus Pelanggan'}
+              </button>
+              <button
+                type="button"
+                autoFocus
+                disabled={deletingBusy}
+                onClick={() => setDeletingTarget(null)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        )}
       </ModalDialog>
 
       <CustomerCardModal
