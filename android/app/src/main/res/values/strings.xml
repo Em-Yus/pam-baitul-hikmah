@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Air Satelit Baitul Hikmah</string>
+    <string name="title_activity_main">Air Satelit Baitul Hikmah</string>
+    <string name="package_name">id.baitulhikmah.airsatelit</string>
+    <string name="custom_url_scheme">id.baitulhikmah.airsatelit</string>
+</resources>

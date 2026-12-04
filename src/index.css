@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-bg: #f4fbf7;
+  --color-brand-mint: #d1fae5;
+  --color-brand-green: #10b981;
+  --color-brand-green-dark: #047857;
+  --color-brand-gold: #d4a017;
+  --color-brand-gold-light: #fef3c7;
+  --color-brand-gold-dark: #926706;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Native <dialog> modal best practices:
+   - Scope display to dialog[open] so closed state is preserved
+   - Contain scroll on both dialog:modal and ::backdrop (overflow: hidden enables ::backdrop as scroll container) */
+dialog.app-modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(94vw, 680px);
+  max-height: 92dvh;
+  margin: auto;
+  overflow: visible;
+}
+
+dialog.app-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.app-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-modal::backdrop {
+  background: rgba(6, 46, 33, 0.52);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Form validation: show invalid styles only after user interaction (:user-invalid) */
+.field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) + .field-error {
+  display: flex;
+}
+
+.field-input:user-valid {
+  border-color: #10b981;
+}
+
+.field-error {
+  display: none;
+}
+
+/* Responsive data table using container queries & sticky headers */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.responsive-data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.responsive-data-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.responsive-data-table tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+@container (width < 600px) {
+  .responsive-data-table.stack-on-narrow,
+  .responsive-data-table.stack-on-narrow thead,
+  .responsive-data-table.stack-on-narrow tbody,
+  .responsive-data-table.stack-on-narrow tr,
+  .responsive-data-table.stack-on-narrow th,
+  .responsive-data-table.stack-on-narrow td {
+    display: block;
+  }
+
+  .responsive-data-table.stack-on-narrow thead {
+    display: none;
+  }
+
+  .responsive-data-table.stack-on-narrow tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid #d1fae5;
+    border-radius: 0.875rem;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.05);
+  }
+
+  .responsive-data-table.stack-on-narrow tbody th[scope="row"] {
+    position: static;
+    background: #ecfdf5;
+    padding: 0.625rem 0.875rem;
+    border-bottom: 1px solid #d1fae5;
+    text-align: left;
+  }
+
+  .responsive-data-table.stack-on-narrow td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: right;
+  }
+
+  .responsive-data-table.stack-on-narrow td:last-child {
+    border-bottom: 0;
+  }
+
+  .responsive-data-table.stack-on-narrow td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #475569;
+    font-size: 0.75rem;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Safe area padding for Android / mobile bottom bar */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Print styles for Kartu Pelanggan, Kartu Pengurus QR & 58mm Thermal Receipt */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  dialog.app-modal {
+    position: static !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  dialog.app-modal::backdrop {
+    display: none !important;
+  }
+
+  .print-thermal-58 {
+    width: 58mm !important;
+    margin: 0 auto !important;
+    font-family: "Courier New", Courier, monospace !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    color: #000000 !important;
+  }
+
+  .print-customer-card {
+    width: 100% !important;
+    max-width: 148mm !important;
+    margin: 0 auto !important;
+    border: 1.5px solid #000 !important;
+    page-break-inside: avoid;
+  }
+}

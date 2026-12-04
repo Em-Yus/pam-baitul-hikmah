@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="gold" x1="140" y1="90" x2="370" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="50%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="92" stroke="url(#gold)" stroke-width="12" stroke-opacity="0.9" />
+  <path d="M256 84C256 84 134 224 134 308C134 375 188 424 256 424C324 424 378 375 378 308C378 224 256 84 256 84Z" fill="#ecfdf5" />
+  <path d="M256 186C216 218 192 252 192 292V354H320V292C320 252 296 218 256 186Z" fill="url(#gold)" />
+  <path d="M232 354V306C232 292.7 242.7 282 256 282C269.3 282 280 292.7 280 306V354H232Z" fill="#065f46" />
+  <circle cx="256" cy="158" r="14" fill="url(#gold)" />
+  <path d="M174 376C204 392 308 392 338 376" stroke="#10b981" stroke-width="14" stroke-linecap="round" />
+</svg>

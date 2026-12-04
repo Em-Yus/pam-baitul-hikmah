@@ -1,0 +1,646 @@
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  Bluetooth,
+  CheckCircle2,
+  Plus,
+  Printer,
+  QrCode,
+  RefreshCw,
+  RotateCcw,
+  Settings2,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import type { BluetoothDeviceInfo, StaffRole, StaffUser } from '../types';
+import { canManageSettings, canManageUsers, ROLE_BADGE_CLASSES, ROLE_LABELS } from '../utils/permissions';
+import {
+  getSavedPrinter,
+  isNativeAndroid,
+  listPairedBluetoothPrinters,
+  printTestBluetooth58mm,
+  savePreferredPrinter,
+} from '../services/printerService';
+import { ModalDialog } from '../components/ModalDialog';
+import { StaffCardModal } from '../components/StaffCardModal';
+
+export function SettingsPage() {
+  const {
+    mode,
+    session,
+    settings,
+    staffUsers,
+    updateSettings,
+    createStaffUser,
+    toggleStaffActive,
+    regenerateStaffQrToken,
+    resetDemoData,
+  } = useApp();
+
+  // State Printer Bluetooth 58mm
+  const [savedPrinter, setSavedPrinter] = useState<BluetoothDeviceInfo | null>(() =>
+    getSavedPrinter()
+  );
+  const [pairedDevices, setPairedDevices] = useState<BluetoothDeviceInfo[]>([]);
+  const [btLoading, setBtLoading] = useState(false);
+  const [btMsg, setBtMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // State Pengaturan Tarif & Profil (Super Admin)
+  const [orgName, setOrgName] = useState(settings.orgName);
+  const [subOrgName, setSubOrgName] = useState(settings.subOrgName);
+  const [address, setAddress] = useState(settings.address);
+  const [tarif, setTarif] = useState(String(settings.tarifPerKibik));
+  const [adminFee, setAdminFee] = useState(String(settings.biayaAdmin));
+  const [receiptFooter, setReceiptFooter] = useState(settings.receiptFooter);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMsg, setSettingsMsg] = useState('');
+
+  // State Kelola Staf & Kartu QR Pengurus (Super Admin)
+  const [addStaffOpen, setAddStaffOpen] = useState(false);
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [staffRole, setStaffRole] = useState<StaffRole>('penagih');
+  const [staffDemoPass, setStaffDemoPass] = useState('123456');
+  const [staffErr, setStaffErr] = useState('');
+  const [selectedStaffCard, setSelectedStaffCard] = useState<StaffUser | null>(null);
+
+  if (!session) return null;
+
+  const isAdmin = canManageSettings(session.role);
+  const allowUsers = canManageUsers(session.role);
+
+  const handleScanPairedPrinters = async () => {
+    setBtLoading(true);
+    setBtMsg(null);
+    try {
+      const devices = await listPairedBluetoothPrinters();
+      setPairedDevices(devices);
+      if (devices.length === 0) {
+        setBtMsg({
+          type: 'err',
+          text: 'Belum ada perangkat Bluetooth yang di-pair di HP. Pasangkan printer thermal 58mm dulu di Pengaturan Bluetooth Android (PIN biasanya 0000 atau 1234).',
+        });
+      }
+    } catch (err) {
+      setBtMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal membaca daftar Bluetooth.',
+      });
+    } finally {
+      setBtLoading(false);
+    }
+  };
+
+  const handleSelectPrinter = (dev: BluetoothDeviceInfo) => {
+    savePreferredPrinter(dev);
+    setSavedPrinter(dev);
+    setBtMsg({ type: 'ok', text: `Printer "${dev.name}" disimpan sebagai printer default 58mm.` });
+  };
+
+  const handleTestPrint = async () => {
+    if (!savedPrinter) return;
+    setBtLoading(true);
+    setBtMsg(null);
+    try {
+      await printTestBluetooth58mm(settings, savedPrinter);
+      setBtMsg({ type: 'ok', text: 'Uji cetak berhasil dikirim ke printer thermal 58mm!' });
+    } catch (err) {
+      setBtMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal mengirim uji cetak.',
+      });
+    } finally {
+      setBtLoading(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsMsg('');
+    try {
+      await updateSettings({
+        orgName: orgName.trim(),
+        subOrgName: subOrgName.trim(),
+        address: address.trim(),
+        tarifPerKibik: Number(tarif) || 3000,
+        biayaAdmin: Number(adminFee) || 5000,
+        receiptFooter: receiptFooter.trim(),
+      });
+      setSettingsMsg('Pengaturan tarif & kop organisasi berhasil disimpan.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleCreateStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStaffErr('');
+    try {
+      const created = await createStaffUser({
+        name: staffName,
+        email: staffEmail,
+        phone: staffPhone,
+        role: staffRole,
+        demoPassword: staffDemoPass,
+      });
+      setAddStaffOpen(false);
+      setStaffName('');
+      setStaffEmail('');
+      setStaffPhone('');
+      setSelectedStaffCard(created);
+    } catch (err) {
+      setStaffErr(err instanceof Error ? err.message : 'Gagal menambahkan pengurus.');
+    }
+  };
+
+  const handleRegenerateQr = async (uid: string) => {
+    const newToken = await regenerateStaffQrToken(uid);
+    if (selectedStaffCard && selectedStaffCard.uid === uid) {
+      setSelectedStaffCard({ ...selectedStaffCard, qrToken: newToken });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-extrabold text-emerald-950">
+          {isAdmin ? 'Pengaturan, Printer 58mm & Pengurus' : 'Pengaturan Printer Thermal 58mm'}
+        </h1>
+        <p className="text-xs text-slate-600">
+          Konfigurasi printer Bluetooth 58mm untuk penagihan lapangan serta pengelolaan tarif &amp;
+          Kartu QR Pengurus.
+        </p>
+      </div>
+
+      {/* SECTION 1: PRINTER BLUETOOTH THERMAL 58MM (Untuk semua staf termasuk Penagih) */}
+      <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
+              <Bluetooth className="h-5 w-5 text-emerald-600" />
+              Printer Thermal Bluetooth 58mm
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Mendukung printer thermal 58mm Bluetooth Classic (VSC, Panda, Eppos, Iware, RPP02N,
+              MTP-II) pada Aplikasi Android (.apk).
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+              isNativeAndroid()
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            {isNativeAndroid() ? 'Mode APK Android Aktif' : 'Mode Browser Web (Fallback Print 58mm)'}
+          </span>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3.5 text-xs">
+          <p className="font-semibold text-slate-600">Printer Terpilih Saat Ini:</p>
+          {savedPrinter ? (
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-emerald-950">
+                {savedPrinter.name}{' '}
+                <span className="font-mono text-xs font-normal text-slate-500">
+                  ({savedPrinter.address})
+                </span>
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={btLoading}
+                  onClick={() => void handleTestPrint()}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Uji Cetak 58mm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    savePreferredPrinter(null);
+                    setSavedPrinter(null);
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Lepas
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-1 text-slate-500">Belum ada printer Bluetooth dipilih.</p>
+          )}
+        </div>
+
+        {btMsg && (
+          <div
+            role="status"
+            className={`mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${
+              btMsg.type === 'ok'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                : 'border-amber-300 bg-amber-50 text-amber-900'
+            }`}
+          >
+            {btMsg.type === 'ok' ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            )}
+            <span>{btMsg.text}</span>
+          </div>
+        )}
+
+        <div className="mt-3">
+          <button
+            type="button"
+            disabled={btLoading}
+            onClick={() => void handleScanPairedPrinters()}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950 hover:bg-emerald-100 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${btLoading ? 'animate-spin' : ''}`} />
+            Cari Printer Bluetooth yang Sudah Di-Pair
+          </button>
+        </div>
+
+        {pairedDevices.length > 0 && (
+          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {pairedDevices.map((dev) => (
+              <li key={dev.address} className="flex items-center justify-between gap-2 p-3 text-xs">
+                <div>
+                  <p className="font-bold text-slate-900">{dev.name}</p>
+                  <p className="font-mono text-[11px] text-slate-500">{dev.address}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPrinter(dev)}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700"
+                >
+                  Pilih Printer
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* SECTION 2: TARIF & KOP ORGANISASI (Super Admin) */}
+      {isAdmin && (
+        <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
+          <h2 className="mb-1 flex items-center gap-2 text-base font-extrabold text-emerald-950">
+            <Settings2 className="h-5 w-5 text-amber-600" />
+            Tarif Air &amp; Kop Kartu/Struk
+          </h2>
+          <p className="mb-4 text-xs text-slate-500">
+            Perubahan tarif berlaku untuk pencatatan tagihan bulan berikutnya (riwayat tagihan lama
+            tetap aman karena memakai snapshot tarif).
+          </p>
+
+          {settingsMsg && (
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <span>{settingsMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={(e) => void handleSaveSettings(e)} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="set-org" className="block text-xs font-bold text-slate-700">
+                  Nama Layanan (Baris 1 Kop)
+                </label>
+                <input
+                  id="set-org"
+                  type="text"
+                  required
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="set-sub" className="block text-xs font-bold text-slate-700">
+                  Nama Musholla / Pengelola (Baris 2 Kop)
+                </label>
+                <input
+                  id="set-sub"
+                  type="text"
+                  required
+                  value={subOrgName}
+                  onChange={(e) => setSubOrgName(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="set-addr" className="block text-xs font-bold text-slate-700">
+                Alamat Wilayah (Baris 3 Kop)
+              </label>
+              <input
+                id="set-addr"
+                type="text"
+                required
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="set-tarif" className="block text-xs font-bold text-slate-700">
+                  Biaya Pakai per Kibik (Rp)
+                </label>
+                <input
+                  id="set-tarif"
+                  type="number"
+                  min={0}
+                  required
+                  inputMode="numeric"
+                  value={tarif}
+                  onChange={(e) => setTarif(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label htmlFor="set-admin" className="block text-xs font-bold text-slate-700">
+                  Biaya Admin Bulanan (Rp)
+                </label>
+                <input
+                  id="set-admin"
+                  type="number"
+                  min={0}
+                  required
+                  inputMode="numeric"
+                  value={adminFee}
+                  onChange={(e) => setAdminFee(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="set-footer" className="block text-xs font-bold text-slate-700">
+                Catatan Kaki Struk Pembayaran
+              </label>
+              <input
+                id="set-footer"
+                type="text"
+                value={receiptFooter}
+                onChange={(e) => setReceiptFooter(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan'}
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* SECTION 3: KELOLA PENGURUS & KARTU QR LOGIN (Super Admin) */}
+      {allowUsers && (
+        <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
+                <Users className="h-5 w-5 text-emerald-600" />
+                Kelola Pengurus &amp; Kartu QR Login
+              </h2>
+              <p className="text-xs text-slate-500">
+                Cetak Kartu ID QR untuk login cepat setiap pengurus, atau cabut QR jika kartu hilang.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStaffErr('');
+                setAddStaffOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Pengurus
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {staffUsers.map((u) => (
+              <div
+                key={u.uid}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-extrabold text-emerald-950">{u.name}</p>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${ROLE_BADGE_CLASSES[u.role]}`}
+                    >
+                      {ROLE_LABELS[u.role]}
+                    </span>
+                    {!u.active && (
+                      <span className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                        Nonaktif
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {u.email} {u.phone ? `• ${u.phone}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStaffCard(u)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    Kartu QR
+                  </button>
+                  {u.uid !== session.uid && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleStaffActive(u.uid)}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      {u.active ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* SECTION 4: STATUS MODE DEMO / FIREBASE */}
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 text-xs text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            <div>
+              <p className="font-extrabold">
+                Status Database:{' '}
+                {mode === 'firebase'
+                  ? 'Terhubung ke Firebase Cloud Firestore (Realtime & Offline Persistence)'
+                  : 'Mode Demo Lokal (Browser Storage)'}
+              </p>
+              <p className="mt-0.5 text-amber-900/80">
+                {mode === 'firebase'
+                  ? 'Seluruh perubahan data di Web & Android APK tersinkron otomatis secara realtime.'
+                  : 'Untuk menghubungkan ke Firebase Realtime Cloud + Push Notification gratis di Netlify, ikuti panduan singkat di file README.md.'}
+              </p>
+            </div>
+          </div>
+
+          {mode === 'demo' && (
+            <button
+              type="button"
+              onClick={resetDemoData}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Data Demo
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Modal Tambah Pengurus */}
+      <ModalDialog
+        open={addStaffOpen}
+        onClose={() => setAddStaffOpen(false)}
+        title="Tambah Akun Pengurus"
+        subtitle="Otomatis menerbitkan Kartu ID QR Login yang dapat dicetak."
+        maxWidthClass="w-[min(94vw,460px)]"
+      >
+        <form onSubmit={(e) => void handleCreateStaff(e)} className="space-y-3.5">
+          {staffErr && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+              {staffErr}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="st-name" className="block text-xs font-bold text-slate-700">
+              Nama Lengkap *
+            </label>
+            <input
+              id="st-name"
+              type="text"
+              required
+              value={staffName}
+              onChange={(e) => setStaffName(e.target.value)}
+              placeholder="Contoh: Bpk. Rahmat"
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="st-email" className="block text-xs font-bold text-slate-700">
+              Email Login *
+            </label>
+            <input
+              id="st-email"
+              type="email"
+              required
+              value={staffEmail}
+              onChange={(e) => setStaffEmail(e.target.value)}
+              placeholder="penagih2@baitulhikmah.id"
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="st-role" className="block text-xs font-bold text-slate-700">
+                Hak Akses (Role) *
+              </label>
+              <select
+                id="st-role"
+                value={staffRole}
+                onChange={(e) => setStaffRole(e.target.value as StaffRole)}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+              >
+                <option value="penagih">Penagih Bayaran</option>
+                <option value="bendahara">Bendahara Musholla</option>
+                <option value="super_admin">Super Admin</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="st-phone" className="block text-xs font-bold text-slate-700">
+                No. HP / WA
+              </label>
+              <input
+                id="st-phone"
+                type="tel"
+                value={staffPhone}
+                onChange={(e) => setStaffPhone(e.target.value)}
+                placeholder="0812xxxxxxxx"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          {mode === 'demo' && (
+            <div>
+              <label htmlFor="st-pass" className="block text-xs font-bold text-slate-700">
+                Password Awal (Mode Demo)
+              </label>
+              <input
+                id="st-pass"
+                type="text"
+                value={staffDemoPass}
+                onChange={(e) => setStaffDemoPass(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          )}
+
+          {mode === 'firebase' && (
+            <p className="rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900">
+              Catatan Firebase: Untuk login via email &amp; password, daftarkan juga email yang sama
+              di Firebase Console → Authentication (atau pengurus tetap bisa langsung login lewat{' '}
+              <strong>Scan QR Kartu Pengurus</strong>!).
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setAddStaffOpen(false)}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              Simpan &amp; Buat Kartu QR
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <StaffCardModal
+        open={Boolean(selectedStaffCard)}
+        onClose={() => setSelectedStaffCard(null)}
+        staff={selectedStaffCard}
+        settings={settings}
+        canResetQr={allowUsers}
+        onRegenerateQr={handleRegenerateQr}
+      />
+    </div>
+  );
+}

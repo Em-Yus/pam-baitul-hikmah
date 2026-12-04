@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function staffRole() {
+      return isSignedIn()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
+    }
+
+    function isActiveStaff() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isAdmin() {
+      return isActiveStaff() && staffRole() == 'super_admin';
+    }
+
+    function isAdminOrBendahara() {
+      return isActiveStaff() && (staffRole() == 'super_admin' || staffRole() == 'bendahara');
+    }
+
+    // Pengaturan publik (kop & tarif standar) bisa dibaca semua pengguna; tulis hanya Super Admin
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Akun Staf: hanya staf aktif bisa membaca, hanya Super Admin bisa mengelola user/QR token
+    match /users/{uid} {
+      allow read: if isActiveStaff();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']));
+    }
+
+    // Pelanggan: bisa dibaca untuk portal ID Pelanggan & staf; ubah data oleh Admin/Bendahara,
+    // Penagih diperbolehkan memperbarui lastMeter/lastPeriod/totalArrears saat input meteran/pembayaran
+    match /customers/{customerCode} {
+      allow read: if true;
+      allow create, delete: if isAdminOrBendahara();
+      allow update: if isActiveStaff() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']);
+    }
+
+    // Tagihan Bulanan: dibaca staf & portal pelanggan, ditulis oleh staf aktif
+    match /bills/{billId} {
+      allow read: if true;
+      allow write: if isActiveStaff();
+    }
+
+    // Pembayaran: dibaca staf & portal pelanggan, dicatat staf aktif, verifikasi setoran oleh Admin/Bendahara
+    match /payments/{paymentId} {
+      allow read: if true;
+      allow create: if isActiveStaff();
+      allow update: if isAdminOrBendahara();
+      allow delete: if isAdmin();
+    }
+
+    // Notifikasi in-app
+    match /notifications/{notifId} {
+      allow read: if true;
+      allow create: if isActiveStaff();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAdmin();
+    }
+  }
+}
