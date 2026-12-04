@@ -3,12 +3,18 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
+  CheckCircle2,
   Edit3,
   Gauge,
+  LayoutGrid,
+  MapPin,
+  Phone,
   Plus,
   QrCode,
   Search,
+  Table2,
   Trash2,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -23,6 +29,7 @@ export function CustomersPage() {
   const { session, settings, customers, bills, saveCustomer, deleteCustomer } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'arrears' | 'clear'>('all');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
@@ -50,6 +57,15 @@ export function CustomersPage() {
       return Math.max(max, n);
     }, 0);
     return `BH-${String(maxNum + 1).padStart(3, '0')}`;
+  }, [customers]);
+
+  const counts = useMemo(() => {
+    const arrears = customers.filter((c) => c.totalArrears > 0).length;
+    return {
+      all: customers.length,
+      arrears,
+      clear: customers.length - arrears,
+    };
   }, [customers]);
 
   const filtered = useMemo(() => {
@@ -184,159 +200,370 @@ export function CustomersPage() {
           />
         </div>
 
-        <div className="flex gap-1.5">
-          {(
-            [
-              { id: 'all', label: 'Semua' },
-              { id: 'arrears', label: 'Menunggak' },
-              { id: 'clear', label: 'Lunas' },
-            ] as const
-          ).map((item) => (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1.5">
+            {(
+              [
+                { id: 'all', label: `Semua (${counts.all})` },
+                { id: 'arrears', label: `Menunggak (${counts.arrears})` },
+                { id: 'clear', label: `Lunas (${counts.clear})` },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setFilter(item.id)}
+                className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
+                  filter === item.id
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Toggle Kartu / Tabel khusus layar tablet & desktop */}
+          <div
+            role="group"
+            aria-label="Mode tampilan daftar pelanggan"
+            className="hidden items-center rounded-xl border border-emerald-200 bg-emerald-50/70 p-0.5 md:inline-flex"
+          >
             <button
-              key={item.id}
               type="button"
-              onClick={() => setFilter(item.id)}
-              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
-                filter === item.id
-                  ? 'bg-emerald-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50'
+              onClick={() => setViewMode('cards')}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'cards'
+                  ? 'bg-white text-emerald-900 shadow-xs'
+                  : 'text-slate-600 hover:text-emerald-900'
               }`}
             >
-              {item.label}
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Kartu
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'table'
+                  ? 'bg-white text-emerald-900 shadow-xs'
+                  : 'text-slate-600 hover:text-emerald-900'
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              Tabel
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Tabel Pelanggan Responsif (Container Query Stacked Cards pada layar sempit) */}
-      <div
-        tabIndex={0}
-        role="region"
-        aria-labelledby="customers-table-caption"
-        className="table-wrapper rounded-2xl border border-emerald-200/80 bg-white shadow-xs"
-      >
-        <table className="responsive-data-table stack-on-narrow text-sm">
-          <caption id="customers-table-caption" className="visually-hidden">
-            Daftar pelanggan PAM Air Satelit Musholla Baitul Hikmah
-          </caption>
-          <thead>
-            <tr className="bg-emerald-50 text-left text-xs font-bold tracking-wider text-emerald-950 uppercase">
-              <th className="border-b border-emerald-200 px-4 py-3">Pelanggan</th>
-              <th className="border-b border-emerald-200 px-4 py-3">Alamat / HP</th>
-              <th className="border-b border-emerald-200 px-4 py-3 text-right">Kibik Terakhir</th>
-              <th className="border-b border-emerald-200 px-4 py-3 text-right">Tunggakan</th>
-              <th className="border-b border-emerald-200 px-4 py-3 text-right">Aksi Cepat</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
-                  Tidak ada pelanggan yang cocok dengan pencarian &ldquo;{query}&rdquo;.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((c) => (
-                <tr key={c.customerCode} className="hover:bg-emerald-50/30">
-                  <th
-                    scope="row"
-                    className="bg-white px-4 py-3 text-left font-bold text-emerald-950"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
-                        {c.customerCode}
+      {/* Empty State */}
+      {filtered.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-300 bg-white px-6 py-12 text-center shadow-xs">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <Users className="h-6 w-6" />
+          </span>
+          <p className="text-sm font-bold text-emerald-950">Data pelanggan tidak ditemukan</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {query
+              ? `Tidak ada pelanggan yang cocok dengan kata kunci "${query}".`
+              : 'Belum ada pelanggan pada kategori ini.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Tampilan Kartu Pelanggan (Selalu tampil di Mobile; pilihan default di Desktop) */}
+          <div
+            className={`grid grid-cols-1 gap-3.5 md:grid-cols-2 ${
+              viewMode === 'table' ? 'md:hidden' : ''
+            }`}
+          >
+            {filtered.map((c) => {
+              const hasArrears = c.totalArrears > 0;
+              return (
+                <article
+                  key={c.customerCode}
+                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:shadow-md ${
+                    hasArrears ? 'border-amber-200/90' : 'border-emerald-200/90'
+                  }`}
+                >
+                  {/* Garis Aksen Status di Atas Kartu */}
+                  <div
+                    className={`h-1.5 w-full ${
+                      !c.active
+                        ? 'bg-slate-300'
+                        : hasArrears
+                          ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400'
+                          : 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400'
+                    }`}
+                  />
+
+                  <div className="flex flex-1 flex-col p-4">
+                    {/* Header: ID + Nama + Lencana Status */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-emerald-900">
+                            {c.customerCode}
+                          </span>
+                          {!c.active && (
+                            <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                              Nonaktif
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="mt-1.5 truncate text-base font-extrabold text-emerald-950">
+                          {c.name}
+                        </h2>
+                      </div>
+
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
+                          hasArrears
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        {hasArrears ? (
+                          <>
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                            Menunggak
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                            Lunas
+                          </>
+                        )}
                       </span>
-                      <span>{c.name}</span>
-                      {!c.active && (
-                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                          Nonaktif
-                        </span>
-                      )}
                     </div>
-                  </th>
-                  <td data-label="Alamat / HP" className="px-4 py-3 text-xs text-slate-600">
-                    <div>
-                      <p className="font-medium text-slate-700">{c.address || '-'}</p>
-                      <p className="text-slate-500">{c.phone || 'Belum ada no. HP'}</p>
+
+                    {/* Alamat & Nomor HP */}
+                    <div className="mt-2.5 space-y-1 text-xs text-slate-600">
+                      <p className="flex items-start gap-1.5">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        <span className="line-clamp-1">{c.address || 'Alamat belum diisi'}</span>
+                      </p>
+                      <p className="flex items-center gap-1.5">
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                        <span>{c.phone || 'Belum ada nomor HP / WA'}</span>
+                      </p>
                     </div>
-                  </td>
-                  <td
-                    data-label="Kibik Terakhir"
-                    className="px-4 py-3 text-right text-xs tabular-nums"
-                  >
-                    <p className="font-bold text-slate-900">{c.lastMeter} m³</p>
-                    <p className="text-[11px] text-slate-500">
-                      {c.lastPeriod ? formatPeriod(c.lastPeriod) : 'Meter awal'}
-                    </p>
-                  </td>
-                  <td data-label="Tunggakan" className="px-4 py-3 text-right tabular-nums">
-                    <span
-                      className={`inline-block rounded-lg px-2.5 py-1 text-xs font-extrabold ${
-                        c.totalArrears > 0
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {c.totalArrears > 0 ? formatRupiah(c.totalArrears) : 'Lunas'}
-                    </span>
-                  </td>
-                  <td data-label="Aksi" className="px-4 py-3">
-                    <div className="flex flex-wrap justify-end gap-1.5">
+
+                    {/* Ringkasan 2 Kolom Sejajar: Kibik Terakhir & Total Tunggakan */}
+                    <div className="mt-3.5 grid grid-cols-2 divide-x divide-emerald-200/70 rounded-xl border border-emerald-100 bg-brand-bg px-3 py-2.5">
+                      <div className="pr-3">
+                        <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
+                          Kibik Terakhir
+                        </p>
+                        <p className="mt-0.5 text-sm font-extrabold text-slate-900 tabular-nums">
+                          {c.lastMeter} <span className="text-xs font-semibold text-slate-500">m³</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {c.lastPeriod ? formatPeriod(c.lastPeriod) : 'Meter awal'}
+                        </p>
+                      </div>
+
+                      <div className="pl-3">
+                        <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
+                          Total Tunggakan
+                        </p>
+                        <p
+                          className={`mt-0.5 text-sm font-extrabold tabular-nums ${
+                            hasArrears ? 'text-amber-800' : 'text-emerald-700'
+                          }`}
+                        >
+                          {hasArrears ? formatRupiah(c.totalArrears) : 'Rp 0'}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {hasArrears ? 'Belum lunas' : 'Tidak ada tunggakan'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Tombol Aksi Utama: 3 Kolom Simetris & Lega di Jempol */}
+                    <div className="mt-3.5 grid grid-cols-3 gap-2">
                       <Link
                         to={`/meter?customer=${encodeURIComponent(c.customerCode)}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-100"
                       >
-                        <Gauge className="h-3.5 w-3.5" />
-                        Kibik
+                        <Gauge className="h-4 w-4 text-emerald-700" />
+                        <span>Kibik</span>
                       </Link>
                       <Link
                         to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
                       >
-                        <Wallet className="h-3.5 w-3.5" />
-                        Bayar
+                        <Wallet className="h-4 w-4" />
+                        <span>Bayar</span>
                       </Link>
                       <button
                         type="button"
                         onClick={() => setCardCustomer(c)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2.5 text-xs font-bold text-amber-950 transition hover:bg-amber-100"
                       >
-                        <QrCode className="h-3.5 w-3.5" />
-                        Kartu
+                        <QrCode className="h-4 w-4 text-amber-700" />
+                        <span>Kartu</span>
                       </button>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => openEdit(c)}
-                          aria-label={`Edit ${c.name}`}
-                          title="Edit pelanggan"
-                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeleteError('');
-                            setDeletingTarget(c);
-                          }}
-                          aria-label={`Hapus ${c.name}`}
-                          title="Hapus pelanggan"
-                          className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+
+                    {/* Baris Kelola Khusus Super Admin & Bendahara */}
+                    {(canEdit || canDelete) && (
+                      <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(c)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-900"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit Data
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError('');
+                              setDeletingTarget(c);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/80 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Hapus
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Tampilan Tabel Khusus Desktop (jika user memilih mode Tabel) */}
+          {viewMode === 'table' && (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="customers-table-caption"
+              className="table-wrapper hidden rounded-2xl border border-emerald-200/80 bg-white shadow-xs md:block"
+            >
+              <table className="responsive-data-table text-sm">
+                <caption id="customers-table-caption" className="visually-hidden">
+                  Daftar pelanggan PAM Air Satelit Musholla Baitul Hikmah
+                </caption>
+                <thead>
+                  <tr className="bg-emerald-50 text-left text-xs font-bold tracking-wider text-emerald-950 uppercase">
+                    <th className="border-b border-emerald-200 px-4 py-3">Pelanggan</th>
+                    <th className="border-b border-emerald-200 px-4 py-3">Alamat / HP</th>
+                    <th className="border-b border-emerald-200 px-4 py-3 text-right">
+                      Kibik Terakhir
+                    </th>
+                    <th className="border-b border-emerald-200 px-4 py-3 text-right">Tunggakan</th>
+                    <th className="border-b border-emerald-200 px-4 py-3 text-right">Aksi Cepat</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.map((c) => (
+                    <tr key={c.customerCode} className="hover:bg-emerald-50/30">
+                      <th
+                        scope="row"
+                        className="bg-white px-4 py-3 text-left font-bold text-emerald-950"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
+                            {c.customerCode}
+                          </span>
+                          <span>{c.name}</span>
+                          {!c.active && (
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                              Nonaktif
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        <p className="font-medium text-slate-700">{c.address || '-'}</p>
+                        <p className="text-slate-500">{c.phone || 'Belum ada no. HP'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs tabular-nums">
+                        <p className="font-bold text-slate-900">{c.lastMeter} m³</p>
+                        <p className="text-[11px] text-slate-500">
+                          {c.lastPeriod ? formatPeriod(c.lastPeriod) : 'Meter awal'}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        <span
+                          className={`inline-block rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                            c.totalArrears > 0
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {c.totalArrears > 0 ? formatRupiah(c.totalArrears) : 'Lunas'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          <Link
+                            to={`/meter?customer=${encodeURIComponent(c.customerCode)}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                          >
+                            <Gauge className="h-3.5 w-3.5" />
+                            Kibik
+                          </Link>
+                          <Link
+                            to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                          >
+                            <Wallet className="h-3.5 w-3.5" />
+                            Bayar
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setCardCustomer(c)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                            Kartu
+                          </button>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => openEdit(c)}
+                              aria-label={`Edit ${c.name}`}
+                              title="Edit pelanggan"
+                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError('');
+                                setDeletingTarget(c);
+                              }}
+                              aria-label={`Hapus ${c.name}`}
+                              title="Hapus pelanggan"
+                              className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
 
       {/* Modal Tambah / Edit Pelanggan */}
       <ModalDialog
