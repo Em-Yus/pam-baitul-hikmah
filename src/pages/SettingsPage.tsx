@@ -363,7 +363,7 @@ export function SettingsPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-700"
               >
                 <Download className="h-3.5 w-3.5" />
-                Terapkan Sekarang
+                Mulai Ulang Sekarang
               </button>
             )}
           </div>
