@@ -4,6 +4,9 @@ import {
   Bluetooth,
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
+  KeyRound,
   Plus,
   Printer,
   QrCode,
@@ -42,6 +45,7 @@ export function SettingsPage() {
     staffUsers,
     updateSettings,
     createStaffUser,
+    resetStaffPassword,
     toggleStaffActive,
     regenerateStaffQrToken,
     resetDemoData,
@@ -91,9 +95,19 @@ export function SettingsPage() {
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
   const [staffRole, setStaffRole] = useState<StaffRole>('penagih');
-  const [staffDemoPass, setStaffDemoPass] = useState('123456');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [showStaffPass, setShowStaffPass] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
   const [staffErr, setStaffErr] = useState('');
   const [selectedStaffCard, setSelectedStaffCard] = useState<StaffUser | null>(null);
+
+  // State Reset / Atur Password Pengurus
+  const [resetPassTarget, setResetPassTarget] = useState<StaffUser | null>(null);
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [resetPassBusy, setResetPassBusy] = useState(false);
+  const [resetPassErr, setResetPassErr] = useState('');
+  const [staffNotice, setStaffNotice] = useState('');
 
   if (!session) return null;
 
@@ -167,21 +181,49 @@ export function SettingsPage() {
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setStaffErr('');
+    setStaffNotice('');
+    setSavingStaff(true);
     try {
       const created = await createStaffUser({
         name: staffName,
         email: staffEmail,
         phone: staffPhone,
         role: staffRole,
-        demoPassword: staffDemoPass,
+        password: staffPassword,
       });
       setAddStaffOpen(false);
       setStaffName('');
       setStaffEmail('');
       setStaffPhone('');
+      setStaffPassword('');
+      setShowStaffPass(false);
+      setStaffNotice(`Akun pengurus "${created.name}" berhasil dibuat dan langsung bisa login.`);
       setSelectedStaffCard(created);
     } catch (err) {
       setStaffErr(err instanceof Error ? err.message : 'Gagal menambahkan pengurus.');
+    } finally {
+      setSavingStaff(false);
+    }
+  };
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPassTarget) return;
+    setResetPassErr('');
+    setStaffNotice('');
+    setResetPassBusy(true);
+    try {
+      await resetStaffPassword(resetPassTarget.uid, newPasswordInput);
+      setStaffNotice(
+        `Password untuk "${resetPassTarget.name}" berhasil disimpan dan siap dipakai login.`
+      );
+      setResetPassTarget(null);
+      setNewPasswordInput('');
+      setShowResetPass(false);
+    } catch (err) {
+      setResetPassErr(err instanceof Error ? err.message : 'Gagal menyimpan password.');
+    } finally {
+      setResetPassBusy(false);
     }
   };
 
@@ -529,6 +571,15 @@ export function SettingsPage() {
           </div>
 
           <div className="space-y-2.5">
+            {staffNotice && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{staffNotice}</span>
+              </div>
+            )}
             {staffUsers.map((u) => (
               <div
                 key={u.uid}
@@ -561,6 +612,19 @@ export function SettingsPage() {
                   >
                     <QrCode className="h-3.5 w-3.5" />
                     Kartu QR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetPassTarget(u);
+                      setNewPasswordInput('');
+                      setResetPassErr('');
+                      setShowResetPass(false);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Password
                   </button>
                   {u.uid !== session.uid && (
                     <button
@@ -687,32 +751,41 @@ export function SettingsPage() {
             </div>
           </div>
 
-          {mode === 'demo' && (
-            <div>
-              <label htmlFor="st-pass" className="block text-xs font-bold text-slate-700">
-                Password Awal (Mode Demo)
-              </label>
+          <div>
+            <label htmlFor="st-pass" className="block text-xs font-bold text-slate-700">
+              Password Login *
+            </label>
+            <p id="st-pass-hint" className="mt-0.5 mb-1 text-[11px] text-slate-500">
+              Minimal 6 karakter. Langsung aktif untuk login Email &amp; Password sekaligus Kartu QR.
+            </p>
+            <div className="relative">
               <input
                 id="st-pass"
-                type="text"
-                value={staffDemoPass}
-                onChange={(e) => setStaffDemoPass(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                type={showStaffPass ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                aria-describedby="st-pass-hint"
+                value={staffPassword}
+                onChange={(e) => setStaffPassword(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                className="field-input w-full rounded-xl border border-slate-300 py-2.5 pr-11 pl-3.5 text-sm outline-none focus:border-emerald-500"
               />
+              <button
+                type="button"
+                onClick={() => setShowStaffPass((v) => !v)}
+                aria-label={showStaffPass ? 'Sembunyikan password' : 'Tampilkan password'}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                {showStaffPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-          )}
-
-          {mode === 'firebase' && (
-            <p className="rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900">
-              Catatan Firebase: Untuk login via email &amp; password, daftarkan juga email yang sama
-              di Firebase Console → Authentication (atau pengurus tetap bisa langsung login lewat{' '}
-              <strong>Scan QR Kartu Pengurus</strong>!).
-            </p>
-          )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
+              disabled={savingStaff}
               onClick={() => setAddStaffOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
             >
@@ -720,12 +793,87 @@ export function SettingsPage() {
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              disabled={savingStaff}
+              className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
             >
-              Simpan &amp; Buat Kartu QR
+              {savingStaff ? 'Membuat Akun...' : 'Simpan & Buat Kartu QR'}
             </button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Modal Atur / Reset Password Pengurus */}
+      <ModalDialog
+        open={Boolean(resetPassTarget)}
+        onClose={() => !resetPassBusy && setResetPassTarget(null)}
+        title="Atur / Reset Password Pengurus"
+        subtitle={
+          resetPassTarget ? `${resetPassTarget.name} (${resetPassTarget.email})` : undefined
+        }
+        maxWidthClass="w-[min(94vw,430px)]"
+      >
+        {resetPassTarget && (
+          <form onSubmit={(e) => void handleResetPasswordSubmit(e)} className="space-y-4">
+            {resetPassErr && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+              >
+                {resetPassErr}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="reset-pass-input" className="block text-xs font-bold text-slate-700">
+                Password Baru *
+              </label>
+              <p id="reset-pass-hint" className="mt-0.5 mb-1 text-[11px] text-slate-500">
+                Minimal 6 karakter. Berlaku langsung untuk login Email &amp; Password.
+              </p>
+              <div className="relative">
+                <input
+                  id="reset-pass-input"
+                  type={showResetPass ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoFocus
+                  autoComplete="new-password"
+                  aria-describedby="reset-pass-hint"
+                  value={newPasswordInput}
+                  onChange={(e) => setNewPasswordInput(e.target.value)}
+                  placeholder="Masukkan password baru"
+                  className="field-input w-full rounded-xl border border-slate-300 py-2.5 pr-11 pl-3.5 text-sm outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowResetPass((v) => !v)}
+                  aria-label={showResetPass ? 'Sembunyikan password' : 'Tampilkan password'}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  {showResetPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={resetPassBusy}
+                onClick={() => setResetPassTarget(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={resetPassBusy}
+                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {resetPassBusy ? 'Menyimpan...' : 'Simpan Password'}
+              </button>
+            </div>
+          </form>
+        )}
       </ModalDialog>
 
       <StaffCardModal

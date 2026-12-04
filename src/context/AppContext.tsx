@@ -133,7 +133,7 @@ export interface CreateStaffInput {
   email: string;
   phone: string;
   role: StaffRole;
-  demoPassword?: string;
+  password: string;
 }
 
 interface AppContextValue {
@@ -163,6 +163,7 @@ interface AppContextValue {
   verifyDeposits: (paymentIds: string[]) => Promise<void>;
   updateSettings: (updates: Partial<AppSettings>) => Promise<void>;
   createStaffUser: (input: CreateStaffInput) => Promise<StaffUser>;
+  resetStaffPassword: (uid: string, newPassword: string) => Promise<void>;
   toggleStaffActive: (uid: string) => Promise<void>;
   regenerateStaffQrToken: (uid: string) => Promise<string>;
   markNotificationRead: (notifId: string) => Promise<void>;
@@ -1034,33 +1035,110 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Hanya Super Admin yang dapat menambah akun pengurus.');
       }
       const normalizedEmail = input.email.trim().toLowerCase();
+      if (!input.password || input.password.length < 6) {
+        throw new Error('Password minimal harus 6 karakter.');
+      }
+
       const existing = staffUsers.find((u) => u.email.toLowerCase() === normalizedEmail);
       if (existing) throw new Error(`Email ${normalizedEmail} sudah terdaftar.`);
 
-      const newStaff: StaffUser = {
-        uid: generateId('STAFF'),
-        name: input.name.trim(),
-        email: normalizedEmail,
-        phone: input.phone.trim(),
-        role: input.role,
-        qrToken: generateQrToken(24),
-        active: true,
-        fcmTokens: [],
-        createdAt: new Date().toISOString(),
-        ...(mode === 'demo' ? { demoPassword: input.demoPassword || '123456' } : {}),
-      };
-
       if (mode === 'demo') {
+        const newStaff: StaffUser = {
+          uid: generateId('STAFF'),
+          name: input.name.trim(),
+          email: normalizedEmail,
+          phone: input.phone.trim(),
+          role: input.role,
+          qrToken: generateQrToken(24),
+          active: true,
+          fcmTokens: [],
+          createdAt: new Date().toISOString(),
+          demoPassword: input.password,
+        };
         mutateDemoDb((prev) => ({
           ...prev,
           staffUsers: [...prev.staffUsers, newStaff],
         }));
-      } else if (db) {
-        await setDoc(doc(db, 'users', newStaff.uid), newStaff);
+        return newStaff;
       }
-      return newStaff;
+
+      if (!navigator.onLine) {
+        throw new Error('Menambah akun pengurus baru membutuhkan koneksi internet.');
+      }
+      if (!auth?.currentUser) {
+        throw new Error('Sesi autentikasi Super Admin tidak ditemukan. Silakan login ulang.');
+      }
+
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(getApiUrl('/api/manage-staff'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: 'create',
+          name: input.name.trim(),
+          email: normalizedEmail,
+          phone: input.phone.trim(),
+          role: input.role,
+          password: input.password,
+        }),
+      });
+      const data = (await res.json()) as { staff?: StaffUser; error?: string };
+      if (!res.ok || !data.staff) {
+        throw new Error(data.error || 'Gagal membuat akun pengurus di Firebase Authentication.');
+      }
+      return data.staff;
     },
     [mode, mutateDemoDb, session, staffUsers]
+  );
+
+  const resetStaffPassword = useCallback(
+    async (uid: string, newPassword: string): Promise<void> => {
+      if (!session || session.role !== 'super_admin') {
+        throw new Error('Hanya Super Admin yang dapat mengatur ulang password pengurus.');
+      }
+      if (!newPassword || newPassword.length < 6) {
+        throw new Error('Password baru minimal harus 6 karakter.');
+      }
+
+      if (mode === 'demo') {
+        mutateDemoDb((prev) => ({
+          ...prev,
+          staffUsers: prev.staffUsers.map((u) =>
+            u.uid === uid ? { ...u, demoPassword: newPassword } : u
+          ),
+        }));
+        return;
+      }
+
+      if (!navigator.onLine) {
+        throw new Error('Mengatur password pengurus membutuhkan koneksi internet.');
+      }
+      if (!auth?.currentUser) {
+        throw new Error('Sesi autentikasi Super Admin tidak ditemukan. Silakan login ulang.');
+      }
+
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(getApiUrl('/api/manage-staff'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: 'reset_password',
+          uid,
+          password: newPassword,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Gagal memperbarui password pengurus.');
+      }
+    },
+    [mode, mutateDemoDb, session]
   );
 
   const toggleStaffActive = useCallback(
@@ -1077,6 +1155,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           staffUsers: prev.staffUsers.map((u) => (u.uid === uid ? { ...u, active: nextActive } : u)),
         }));
+      } else if (auth?.currentUser && navigator.onLine) {
+        const idToken = await auth.currentUser.getIdToken();
+        const res = await fetch(getApiUrl('/api/manage-staff'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            action: 'set_active',
+            uid,
+            active: nextActive,
+          }),
+        });
+        if (!res.ok && db) {
+          await updateDoc(doc(db, 'users', uid), { active: nextActive });
+        }
       } else if (db) {
         await updateDoc(doc(db, 'users', uid), { active: nextActive });
       }
@@ -1279,6 +1374,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     verifyDeposits,
     updateSettings,
     createStaffUser,
+    resetStaffPassword,
     toggleStaffActive,
     regenerateStaffQrToken,
     markNotificationRead,
