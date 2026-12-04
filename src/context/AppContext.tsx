@@ -136,6 +136,14 @@ export interface CreateStaffInput {
   password: string;
 }
 
+export interface UpdateStaffInput {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: StaffRole;
+}
+
 interface AppContextValue {
   mode: 'firebase' | 'demo';
   loading: boolean;
@@ -163,6 +171,8 @@ interface AppContextValue {
   verifyDeposits: (paymentIds: string[]) => Promise<void>;
   updateSettings: (updates: Partial<AppSettings>) => Promise<void>;
   createStaffUser: (input: CreateStaffInput) => Promise<StaffUser>;
+  updateStaffUser: (input: UpdateStaffInput) => Promise<StaffUser>;
+  deleteStaffUser: (uid: string) => Promise<void>;
   resetStaffPassword: (uid: string, newPassword: string) => Promise<void>;
   toggleStaffActive: (uid: string) => Promise<void>;
   regenerateStaffQrToken: (uid: string) => Promise<string>;
@@ -1094,6 +1104,128 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [mode, mutateDemoDb, session, staffUsers]
   );
 
+  const updateStaffUser = useCallback(
+    async (input: UpdateStaffInput): Promise<StaffUser> => {
+      if (!session || session.role !== 'super_admin') {
+        throw new Error('Hanya Super Admin yang dapat mengubah data pengurus.');
+      }
+      const normalizedEmail = input.email.trim().toLowerCase();
+      if (!input.name.trim() || !normalizedEmail) {
+        throw new Error('Nama lengkap dan email wajib diisi.');
+      }
+      if (input.uid === session.uid && input.role !== 'super_admin') {
+        throw new Error('Anda tidak dapat menurunkan role Super Admin milik akun sendiri.');
+      }
+
+      const duplicate = staffUsers.find(
+        (u) => u.uid !== input.uid && u.email.toLowerCase() === normalizedEmail
+      );
+      if (duplicate) {
+        throw new Error(`Email ${normalizedEmail} sudah digunakan oleh ${duplicate.name}.`);
+      }
+
+      if (mode === 'demo') {
+        let updatedTarget: StaffUser | null = null;
+        mutateDemoDb((prev) => ({
+          ...prev,
+          staffUsers: prev.staffUsers.map((u) => {
+            if (u.uid !== input.uid) return u;
+            updatedTarget = {
+              ...u,
+              name: input.name.trim(),
+              email: normalizedEmail,
+              phone: input.phone.trim(),
+              role: input.role,
+            };
+            return updatedTarget;
+          }),
+        }));
+        if (!updatedTarget) throw new Error('Data pengurus tidak ditemukan.');
+        if (input.uid === session.uid) {
+          persistSession({ ...session, name: input.name.trim(), email: normalizedEmail });
+        }
+        return updatedTarget;
+      }
+
+      if (!navigator.onLine) {
+        throw new Error('Mengubah data pengurus membutuhkan koneksi internet.');
+      }
+      if (!auth?.currentUser) {
+        throw new Error('Sesi autentikasi Super Admin tidak ditemukan. Silakan login ulang.');
+      }
+
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(getApiUrl('/api/manage-staff'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: 'update',
+          uid: input.uid,
+          name: input.name.trim(),
+          email: normalizedEmail,
+          phone: input.phone.trim(),
+          role: input.role,
+        }),
+      });
+      const data = (await res.json()) as { staff?: StaffUser; error?: string };
+      if (!res.ok || !data.staff) {
+        throw new Error(data.error || 'Gagal menyimpan perubahan data pengurus.');
+      }
+      if (input.uid === session.uid) {
+        persistSession({ ...session, name: data.staff.name, email: data.staff.email });
+      }
+      return data.staff;
+    },
+    [mode, mutateDemoDb, persistSession, session, staffUsers]
+  );
+
+  const deleteStaffUser = useCallback(
+    async (uid: string): Promise<void> => {
+      if (!session || session.role !== 'super_admin') {
+        throw new Error('Hanya Super Admin yang dapat menghapus akun pengurus.');
+      }
+      if (uid === session.uid) {
+        throw new Error('Anda tidak dapat menghapus akun Super Admin yang sedang digunakan.');
+      }
+
+      if (mode === 'demo') {
+        mutateDemoDb((prev) => ({
+          ...prev,
+          staffUsers: prev.staffUsers.filter((u) => u.uid !== uid),
+        }));
+        return;
+      }
+
+      if (!navigator.onLine) {
+        throw new Error('Menghapus akun pengurus membutuhkan koneksi internet.');
+      }
+      if (!auth?.currentUser) {
+        throw new Error('Sesi autentikasi Super Admin tidak ditemukan. Silakan login ulang.');
+      }
+
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(getApiUrl('/api/manage-staff'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          uid,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Gagal menghapus akun pengurus.');
+      }
+    },
+    [mode, mutateDemoDb, session]
+  );
+
   const resetStaffPassword = useCallback(
     async (uid: string, newPassword: string): Promise<void> => {
       if (!session || session.role !== 'super_admin') {
@@ -1374,6 +1506,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     verifyDeposits,
     updateSettings,
     createStaffUser,
+    updateStaffUser,
+    deleteStaffUser,
     resetStaffPassword,
     toggleStaffActive,
     regenerateStaffQrToken,

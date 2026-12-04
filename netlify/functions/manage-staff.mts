@@ -24,7 +24,7 @@ function generateQrToken(length = 24): string {
 }
 
 interface ManageStaffBody {
-  action?: 'create' | 'reset_password' | 'set_active';
+  action?: 'create' | 'update' | 'delete' | 'reset_password' | 'set_active';
   uid?: string;
   name?: string;
   email?: string;
@@ -132,6 +132,89 @@ export default async (req: Request): Promise<Response> => {
 
       await db.collection('users').doc(authUid).set(newStaff);
       return Response.json({ staff: newStaff }, { status: 201, headers: corsHeaders });
+    }
+
+    if (action === 'update') {
+      const uid = body.uid?.trim() || '';
+      const name = body.name?.trim() || '';
+      const email = body.email?.trim().toLowerCase() || '';
+      const phone = body.phone?.trim() || '';
+      const role = body.role;
+
+      if (!uid || !name || !email) {
+        return Response.json(
+          { error: 'UID, nama lengkap, dan email wajib diisi.' },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+      if (!role || !['super_admin', 'bendahara', 'penagih'].includes(role)) {
+        return Response.json(
+          { error: 'Hak akses (role) tidak valid.' },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+      if (uid === decoded.uid && role !== 'super_admin') {
+        return Response.json(
+          { error: 'Anda tidak dapat menurunkan role Super Admin milik akun sendiri.' },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+
+      const staffRef = db.collection('users').doc(uid);
+      const staffSnap = await staffRef.get();
+      if (!staffSnap.exists) {
+        return Response.json(
+          { error: 'Data pengurus tidak ditemukan.' },
+          { status: 404, headers: corsHeaders }
+        );
+      }
+
+      try {
+        await auth.updateUser(uid, { email, displayName: name });
+      } catch (authErr) {
+        const code = (authErr as { code?: string })?.code || '';
+        if (code === 'auth/email-already-exists') {
+          return Response.json(
+            { error: `Email ${email} sudah digunakan oleh akun lain.` },
+            { status: 409, headers: corsHeaders }
+          );
+        }
+        if (code !== 'auth/user-not-found') {
+          throw authErr;
+        }
+      }
+
+      await staffRef.update({ name, email, phone, role });
+      const updatedSnap = await staffRef.get();
+      return Response.json(
+        { staff: { uid, ...(updatedSnap.data() || {}) } },
+        { headers: corsHeaders }
+      );
+    }
+
+    if (action === 'delete') {
+      const uid = body.uid?.trim() || '';
+      if (!uid) {
+        return Response.json({ error: 'UID pengurus tidak valid.' }, { status: 400, headers: corsHeaders });
+      }
+      if (uid === decoded.uid) {
+        return Response.json(
+          { error: 'Anda tidak dapat menghapus akun Super Admin yang sedang digunakan.' },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+
+      try {
+        await auth.deleteUser(uid);
+      } catch (authErr) {
+        const code = (authErr as { code?: string })?.code || '';
+        if (code !== 'auth/user-not-found') {
+          throw authErr;
+        }
+      }
+
+      await db.collection('users').doc(uid).delete();
+      return Response.json({ ok: true }, { headers: corsHeaders });
     }
 
     if (action === 'reset_password') {
