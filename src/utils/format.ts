@@ -96,7 +96,7 @@ export function generateQrToken(length = 24): string {
 }
 
 export function encodeCustomerQr(customerCode: string): string {
-  return `ASBH:CUST:${customerCode.trim().toUpperCase()}`;
+  return customerCode.trim().toUpperCase();
 }
 
 export function encodeStaffQr(qrToken: string): string {
@@ -105,16 +105,17 @@ export function encodeStaffQr(qrToken: string): string {
 
 export function parseQrPayload(rawText: string): ParsedQrPayload {
   const cleaned = rawText.trim();
-  if (cleaned.toUpperCase().startsWith('ASBH:CUST:')) {
-    const code = cleaned.slice('ASBH:CUST:'.length).trim().toUpperCase();
-    if (code) return { kind: 'customer', customerCode: code };
-  }
   if (cleaned.toUpperCase().startsWith('ASBH:STAFF:')) {
     const token = cleaned.slice('ASBH:STAFF:'.length).trim();
     if (token) return { kind: 'staff', qrToken: token };
   }
-  // Fallback: jika QR hanya berisi kode pelanggan langsung (misal BH-001)
-  if (/^[A-Z]{2,5}-\d{2,5}$/i.test(cleaned)) {
+  // Kompatibel mundur untuk kartu lama berawalan ASBH:CUST:
+  if (cleaned.toUpperCase().startsWith('ASBH:CUST:')) {
+    const code = cleaned.slice('ASBH:CUST:'.length).trim().toUpperCase();
+    if (code) return { kind: 'customer', customerCode: code };
+  }
+  // Format utama: murni ID Pelanggan (contoh: BH-001)
+  if (/^[A-Z0-9]{1,8}-\d{1,6}$/i.test(cleaned)) {
     return { kind: 'customer', customerCode: cleaned.toUpperCase() };
   }
   return { kind: 'unknown', raw: cleaned };
