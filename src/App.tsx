@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppShell } from './components/AppShell';
 import { OtaUpdateModal } from './components/OtaUpdateModal';
+import { PullToRefresh } from './components/PullToRefresh';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { CustomersPage } from './pages/CustomersPage';
@@ -70,7 +71,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <AppRoutes />
+        <PullToRefresh>
+          <AppRoutes />
+        </PullToRefresh>
         <OtaUpdateModal />
       </AppProvider>
     </BrowserRouter>

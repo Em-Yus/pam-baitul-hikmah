@@ -10,6 +10,8 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
+  getDocsFromServer,
   onSnapshot,
   setDoc,
   updateDoc,
@@ -165,6 +167,7 @@ interface AppContextValue {
   regenerateStaffQrToken: (uid: string) => Promise<string>;
   markNotificationRead: (notifId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  refreshData: () => Promise<void>;
   resetDemoData: () => void;
 }
 
@@ -1152,6 +1155,88 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [mode, mutateDemoDb, myNotifications]);
 
+  const refreshData = useCallback(async () => {
+    // Memicu cek pembaruan OTA pada Android APK secara bersamaan
+    window.dispatchEvent(new CustomEvent('asbh:check-ota'));
+
+    if (mode === 'demo') {
+      const fresh = loadDemoDb();
+      setSettings(fresh.settings);
+      setStaffUsers(fresh.staffUsers);
+      setCustomers(fresh.customers);
+      setBills(fresh.bills);
+      setPayments(fresh.payments);
+      setNotifications(fresh.notifications);
+      await new Promise((r) => setTimeout(r, 350));
+      return;
+    }
+
+    if (!db || !navigator.onLine) {
+      await new Promise((r) => setTimeout(r, 350));
+      return;
+    }
+
+    const tasks: Array<Promise<void>> = [
+      getDocFromServer(doc(db, 'settings', 'app'))
+        .then((snap) => {
+          if (snap.exists()) {
+            setSettings({ ...DEFAULT_SETTINGS, ...(snap.data() as Partial<AppSettings>) });
+          }
+        })
+        .catch(() => undefined),
+      getDocsFromServer(collection(db, 'customers'))
+        .then((snap) => {
+          setCustomers(
+            snap.docs
+              .map((d) => ({ customerCode: d.id, ...(d.data() as Omit<Customer, 'customerCode'>) }))
+              .sort((a, b) => a.customerCode.localeCompare(b.customerCode))
+          );
+        })
+        .catch(() => undefined),
+      getDocsFromServer(collection(db, 'bills'))
+        .then((snap) => {
+          setBills(
+            snap.docs
+              .map((d) => ({ billId: d.id, ...(d.data() as Omit<Bill, 'billId'>) }))
+              .sort((a, b) => b.period.localeCompare(a.period))
+          );
+        })
+        .catch(() => undefined),
+      getDocsFromServer(collection(db, 'payments'))
+        .then((snap) => {
+          setPayments(
+            snap.docs
+              .map((d) => ({ paymentId: d.id, ...(d.data() as Omit<Payment, 'paymentId'>) }))
+              .sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+          );
+        })
+        .catch(() => undefined),
+      getDocsFromServer(collection(db, 'notifications'))
+        .then((snap) => {
+          setNotifications(
+            snap.docs
+              .map((d) => ({ notifId: d.id, ...(d.data() as Omit<AppNotification, 'notifId'>) }))
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          );
+        })
+        .catch(() => undefined),
+    ];
+
+    if (session && session.role !== 'pelanggan') {
+      tasks.push(
+        getDocsFromServer(collection(db, 'users'))
+          .then((snap) => {
+            setStaffUsers(
+              snap.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<StaffUser, 'uid'>) }))
+            );
+          })
+          .catch(() => undefined)
+      );
+    }
+
+    await Promise.all(tasks);
+  }, [mode, session]);
+
   const resetDemoData = useCallback(() => {
     if (mode !== 'demo') return;
     const fresh = getDefaultSnapshot();
@@ -1195,6 +1280,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     regenerateStaffQrToken,
     markNotificationRead,
     markAllNotificationsRead,
+    refreshData,
     resetDemoData,
   };
 

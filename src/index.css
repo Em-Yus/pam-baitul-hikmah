@@ -15,6 +15,11 @@
   color-scheme: light;
 }
 
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 /* Native <dialog> modal best practices:
    - Scope display to dialog[open] so closed state is preserved
    - Contain scroll on both dialog:modal and ::backdrop (overflow: hidden enables ::backdrop as scroll container) */

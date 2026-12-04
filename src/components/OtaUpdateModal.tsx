@@ -45,15 +45,22 @@ export function OtaUpdateModal() {
     return () => clearTimeout(timer);
   }, [isOnline, runCheck]);
 
-  // Cek ulang saat pengguna membuka kembali aplikasi dari latar belakang
+  // Cek ulang saat pengguna membuka kembali aplikasi dari latar belakang atau menarik Pull-to-Refresh
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void runCheck();
       }
     };
+    const onManualTrigger = () => {
+      void runCheck();
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('asbh:check-ota', onManualTrigger);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('asbh:check-ota', onManualTrigger);
+    };
   }, [runCheck]);
 
   const isOpen = Boolean(pending && pending.version !== dismissedVersion);
