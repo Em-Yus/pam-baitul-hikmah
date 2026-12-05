@@ -44,6 +44,7 @@ import {
   generateId,
   generateQrToken,
   generateReceiptNo,
+  isBillFreeFirstMonth,
   parseQrPayload,
 } from '../utils/format';
 import { requestAndGetPushToken, triggerPushNotification } from '../services/pushService';
@@ -111,6 +112,7 @@ export interface SaveCustomerInput {
   phone: string;
   initialMeter: number;
   openingArrears?: number;
+  freeFirstMonth?: boolean;
   active?: boolean;
 }
 
@@ -826,6 +828,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       const nextTotalArrears = computeCustomerArrears(code, nextBillsList);
+      const usedFreePeriod =
+        existing?.freeFirstMonthPeriod ||
+        nextBillsList.find(
+          (b) =>
+            b.customerCode === code &&
+            b.period !== OPENING_ARREARS_PERIOD &&
+            b.isFreeFirstMonth
+        )?.period ||
+        '';
+      const nextFreeFirstMonth = usedFreePeriod
+        ? true
+        : input.freeFirstMonth ?? existing?.freeFirstMonth ?? false;
 
       const customer: Customer = existing
         ? {
@@ -837,6 +851,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             // Jika belum pernah ada pencatatan bulanan, sinkronkan lastMeter dengan initialMeter baru
             lastMeter: existing.lastPeriod ? existing.lastMeter : parsedInitialMeter,
             totalArrears: nextTotalArrears,
+            freeFirstMonth: nextFreeFirstMonth,
+            freeFirstMonthPeriod: usedFreePeriod,
             active: input.active ?? existing.active,
             updatedAt: now,
           }
@@ -849,6 +865,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             lastMeter: parsedInitialMeter,
             lastPeriod: '',
             totalArrears: nextTotalArrears,
+            freeFirstMonth: Boolean(input.freeFirstMonth),
+            freeFirstMonthPeriod: '',
             active: input.active ?? true,
             fcmTokens: [],
             createdAt: now,
@@ -964,14 +982,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       const usage = currMeter - prevMeter;
-      const tarifPerKibik = existingBill ? existingBill.tarifPerKibik : currentSettings.tarifPerKibik;
-      const adminFee = existingBill ? existingBill.adminFee : currentSettings.biayaAdmin;
-      const usageCharge = usage * tarifPerKibik;
-      const totalBill = usageCharge + adminFee; // Biaya admin tetap kena meski pemakaian = 0
-      const paidAmount = existingBill ? existingBill.paidAmount : 0;
+      const isFreeFirstMonth = isBillFreeFirstMonth(customer, currentBills, input.period);
+      const tarifPerKibik = isFreeFirstMonth
+        ? 0
+        : existingBill && !existingBill.isFreeFirstMonth
+          ? existingBill.tarifPerKibik
+          : currentSettings.tarifPerKibik;
+      const adminFee = isFreeFirstMonth
+        ? 0
+        : existingBill && !existingBill.isFreeFirstMonth
+          ? existingBill.adminFee
+          : currentSettings.biayaAdmin;
+      const usageCharge = isFreeFirstMonth ? 0 : usage * tarifPerKibik;
+      const totalBill = isFreeFirstMonth ? 0 : usageCharge + adminFee; // Biaya admin tetap kena meski pemakaian = 0, kecuali promo Gratis Bulan Pertama
+      const paidAmount = isFreeFirstMonth ? 0 : existingBill ? existingBill.paidAmount : 0;
       const remainingAmount = Math.max(0, totalBill - paidAmount);
       const status =
-        remainingAmount === 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
+        isFreeFirstMonth || remainingAmount === 0
+          ? 'paid'
+          : paidAmount > 0
+            ? 'partial'
+            : 'unpaid';
 
       const now = new Date().toISOString();
       const bill: Bill = {
@@ -991,7 +1022,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         paidAmount,
         remainingAmount,
         status,
-        notes: input.notes?.trim() ?? existingBill?.notes ?? '',
+        isFreeFirstMonth,
+        notes:
+          input.notes !== undefined
+            ? input.notes.trim() ||
+              (isFreeFirstMonth ? 'Gratis bulan pertama (Pelanggan Baru)' : '')
+            : existingBill?.notes ||
+              (isFreeFirstMonth ? 'Gratis bulan pertama (Pelanggan Baru)' : ''),
         recordedByUid: session.uid,
         recordedByName: session.name,
         recordedAt: existingBill?.recordedAt || now,
@@ -1015,6 +1052,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         lastMeter: latestBillForCustomer ? latestBillForCustomer.currMeter : currMeter,
         lastPeriod: latestBillForCustomer ? latestBillForCustomer.period : input.period,
         totalArrears: newTotalArrears,
+        ...(isFreeFirstMonth
+          ? { freeFirstMonth: true, freeFirstMonthPeriod: input.period }
+          : {}),
         updatedAt: now,
       };
 
@@ -1038,8 +1078,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         {
           targetType: 'customer',
           targetId: customer.customerCode,
-          title: `Tagihan ${formatPeriod(input.period)} Terbit`,
-          body: `Pemakaian ${usage} m³ (${formatRupiah(usageCharge)}) + Admin ${formatRupiah(adminFee)} = ${formatRupiah(totalBill)}. Total tunggakan: ${formatRupiah(newTotalArrears)}.`,
+          title: isFreeFirstMonth
+            ? `Meteran ${formatPeriod(input.period)} Tercatat (Gratis Bln 1)`
+            : `Tagihan ${formatPeriod(input.period)} Terbit`,
+          body: isFreeFirstMonth
+            ? `Pemakaian ${usage} m³ (${prevMeter} → ${currMeter} m³). Tagihan Rp 0 • Lunas (Promo Gratis 1 Bulan Pertama Pelanggan Baru).`
+            : `Pemakaian ${usage} m³ (${formatRupiah(usageCharge)}) + Admin ${formatRupiah(adminFee)} = ${formatRupiah(totalBill)}. Total tunggakan: ${formatRupiah(newTotalArrears)}.`,
           type: 'bill_created',
         },
         customer.fcmTokens || []

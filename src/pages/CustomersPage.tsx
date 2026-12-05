@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Edit3,
   Gauge,
+  Gift,
   LayoutGrid,
   MapPin,
   Phone,
@@ -49,6 +50,7 @@ export function CustomersPage() {
   const [phone, setPhone] = useState('');
   const [initialMeter, setInitialMeter] = useState('0');
   const [openingArrears, setOpeningArrears] = useState('0');
+  const [freeFirstMonth, setFreeFirstMonth] = useState(false);
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -89,6 +91,28 @@ export function CustomersPage() {
     });
   }, [customers, filter, query]);
 
+  const editingFreeMeta = useMemo(() => {
+    if (!editing) {
+      return {
+        usedPeriod: '',
+        hasLockedHistory: false,
+        singleUnpaidPeriod: '',
+      };
+    }
+    const monthlyBills = bills.filter(
+      (b) => b.customerCode === editing.customerCode && b.period !== OPENING_ARREARS_PERIOD
+    );
+    const usedPeriod =
+      editing.freeFirstMonthPeriod || monthlyBills.find((b) => b.isFreeFirstMonth)?.period || '';
+    const hasLockedHistory =
+      !usedPeriod && (monthlyBills.length > 1 || monthlyBills.some((b) => b.paidAmount > 0));
+    const singleUnpaidPeriod =
+      !usedPeriod && monthlyBills.length === 1 && monthlyBills[0].paidAmount === 0
+        ? monthlyBills[0].period
+        : '';
+    return { usedPeriod, hasLockedHistory, singleUnpaidPeriod };
+  }, [bills, editing]);
+
   const openAdd = () => {
     setEditing(null);
     setName('');
@@ -96,6 +120,7 @@ export function CustomersPage() {
     setPhone('');
     setInitialMeter('0');
     setOpeningArrears('0');
+    setFreeFirstMonth(false);
     setActive(true);
     setFormError('');
     setFormOpen(true);
@@ -105,12 +130,19 @@ export function CustomersPage() {
     const existingOpening = bills.find(
       (b) => b.customerCode === c.customerCode && b.period === OPENING_ARREARS_PERIOD
     );
+    const usedFreeBill = bills.find(
+      (b) =>
+        b.customerCode === c.customerCode &&
+        b.period !== OPENING_ARREARS_PERIOD &&
+        b.isFreeFirstMonth
+    );
     setEditing(c);
     setName(c.name);
     setAddress(c.address);
     setPhone(c.phone);
     setInitialMeter(String(c.initialMeter));
     setOpeningArrears(String(existingOpening ? existingOpening.totalBill : 0));
+    setFreeFirstMonth(Boolean(c.freeFirstMonth || c.freeFirstMonthPeriod || usedFreeBill));
     setActive(c.active);
     setFormError('');
     setFormOpen(true);
@@ -129,6 +161,7 @@ export function CustomersPage() {
           phone,
           initialMeter: Number(initialMeter) || 0,
           openingArrears: Number(openingArrears) || 0,
+          freeFirstMonth,
           active,
         },
         Boolean(editing)
@@ -293,6 +326,11 @@ export function CustomersPage() {
           >
             {filtered.map((c) => {
               const hasArrears = c.totalArrears > 0;
+              const hasPendingFreeMonth = Boolean(
+                c.freeFirstMonth &&
+                  !c.freeFirstMonthPeriod &&
+                  !bills.some((b) => b.customerCode === c.customerCode && b.isFreeFirstMonth)
+              );
               return (
                 <article
                   key={c.customerCode}
@@ -319,6 +357,12 @@ export function CustomersPage() {
                           <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-emerald-900">
                             {c.customerCode}
                           </span>
+                          {hasPendingFreeMonth && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">
+                              <Gift className="h-3 w-3 text-teal-700" />
+                              Gratis Bln 1
+                            </span>
+                          )}
                           {!c.active && (
                             <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                               Nonaktif
@@ -484,11 +528,21 @@ export function CustomersPage() {
                         scope="row"
                         className="bg-white px-4 py-3 text-left font-bold text-emerald-950"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
                             {c.customerCode}
                           </span>
                           <span>{c.name}</span>
+                          {c.freeFirstMonth &&
+                            !c.freeFirstMonthPeriod &&
+                            !bills.some(
+                              (b) => b.customerCode === c.customerCode && b.isFreeFirstMonth
+                            ) && (
+                              <span className="inline-flex items-center gap-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-900">
+                                <Gift className="h-3 w-3" />
+                                Gratis Bln 1
+                              </span>
+                            )}
                           {!c.active && (
                             <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                               Nonaktif
@@ -698,13 +752,63 @@ export function CustomersPage() {
             />
           </div>
 
-          {editing && (
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
+            <label
+              htmlFor="cust-free-first-month"
+              className={`flex min-h-[44px] items-start gap-3 ${
+                editingFreeMeta.usedPeriod || editingFreeMeta.hasLockedHistory
+                  ? 'cursor-not-allowed'
+                  : 'cursor-pointer'
+              }`}
+            >
               <input
+                id="cust-free-first-month"
+                name="freeFirstMonth"
+                type="checkbox"
+                checked={editingFreeMeta.usedPeriod ? true : freeFirstMonth}
+                disabled={Boolean(editingFreeMeta.usedPeriod || editingFreeMeta.hasLockedHistory)}
+                aria-describedby="cust-free-month-hint"
+                onChange={(e) => setFreeFirstMonth(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-teal-400 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-teal-950">
+                  <Gift className="h-3.5 w-3.5 text-teal-700" />
+                  <span>Gratis 1 Bulan Pertama (Khusus Pelanggan Baru)</span>
+                </span>
+                <span
+                  id="cust-free-month-hint"
+                  className="mt-1 block text-[11px] leading-relaxed text-teal-900/80"
+                >
+                  {editingFreeMeta.usedPeriod
+                    ? `Promo sudah terpakai pada tagihan ${formatPeriod(editingFreeMeta.usedPeriod)} (terkunci demi akurasi pembukuan).`
+                    : editingFreeMeta.hasLockedHistory
+                      ? 'Pelanggan sudah memiliki riwayat tagihan/pembayaran bulanan sehingga tidak berlaku untuk promo pelanggan baru.'
+                      : 'Centang hanya untuk pelanggan baru pasang: pemakaian air & biaya admin bulan pertama otomatis Rp 0 (Lunas) saat meteran dicatat. Biarkan kosong untuk pelanggan lama dari 2026.'}
+                </span>
+                {editingFreeMeta.singleUnpaidPeriod && freeFirstMonth && (
+                  <span className="mt-1.5 block rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-900">
+                    Tip: Tagihan {formatPeriod(editingFreeMeta.singleUnpaidPeriod)} sudah tercatat
+                    sebelumnya. Setelah disimpan, buka Input Kibik bulan tersebut lalu klik Simpan
+                    untuk mengubahnya jadi Gratis Rp 0.
+                  </span>
+                )}
+              </span>
+            </label>
+          </div>
+
+          {editing && (
+            <label
+              htmlFor="cust-active"
+              className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700"
+            >
+              <input
+                id="cust-active"
+                name="active"
                 type="checkbox"
                 checked={active}
                 onChange={(e) => setActive(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-emerald-600"
+                className="h-4.5 w-4.5 cursor-pointer rounded border-slate-300 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               />
               Pelanggan berstatus Aktif
             </label>

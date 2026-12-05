@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Droplets,
+  Gift,
   QrCode,
   Search,
   Wallet,
@@ -15,6 +16,7 @@ import {
   formatPeriod,
   formatRupiah,
   getCurrentPeriod,
+  isBillFreeFirstMonth,
   parseQrPayload,
 } from '../utils/format';
 import { QrScannerModal } from '../components/QrScannerModal';
@@ -80,6 +82,10 @@ export function MeterInputPage() {
   }, [bills, period, periodBillMap, selectedCustomer]);
 
   const existingBill = selectedCustomer ? periodBillMap.get(selectedCustomer.customerCode) : undefined;
+  const isFreeMonth = useMemo(
+    () => (selectedCustomer ? isBillFreeFirstMonth(selectedCustomer, bills, period) : false),
+    [bills, period, selectedCustomer]
+  );
 
   useEffect(() => {
     if (!selectedCustomer) return;
@@ -96,10 +102,20 @@ export function MeterInputPage() {
 
   const parsedCurr = currMeterInput === '' ? null : Number(currMeterInput);
   const usagePreview = parsedCurr !== null && !Number.isNaN(parsedCurr) ? parsedCurr - prevMeter : null;
-  const tarifUsed = existingBill ? existingBill.tarifPerKibik : settings.tarifPerKibik;
-  const adminUsed = existingBill ? existingBill.adminFee : settings.biayaAdmin;
-  const usageChargePreview = usagePreview !== null && usagePreview >= 0 ? usagePreview * tarifUsed : 0;
-  const totalBillPreview = usagePreview !== null && usagePreview >= 0 ? usageChargePreview + adminUsed : 0;
+  const tarifUsed = isFreeMonth
+    ? 0
+    : existingBill && !existingBill.isFreeFirstMonth
+      ? existingBill.tarifPerKibik
+      : settings.tarifPerKibik;
+  const adminUsed = isFreeMonth
+    ? 0
+    : existingBill && !existingBill.isFreeFirstMonth
+      ? existingBill.adminFee
+      : settings.biayaAdmin;
+  const usageChargePreview =
+    usagePreview !== null && usagePreview >= 0 ? (isFreeMonth ? 0 : usagePreview * tarifUsed) : 0;
+  const totalBillPreview =
+    usagePreview !== null && usagePreview >= 0 ? (isFreeMonth ? 0 : usageChargePreview + adminUsed) : 0;
 
   const selectCustomer = (code: string) => {
     setSelectedCode(code);
@@ -127,7 +143,9 @@ export function MeterInputPage() {
         return;
       }
       setSuccessMsg(
-        `Tagihan ${selectedCustomer.name} (${formatPeriod(period)}) tersimpan: pemakaian ${savedBill.usage} m³, total ${formatRupiah(savedBill.totalBill)}.`
+        savedBill.isFreeFirstMonth
+          ? `Meteran ${selectedCustomer.name} (${formatPeriod(period)}) tersimpan: pemakaian ${savedBill.usage} m³, tagihan Rp 0 — Lunas (Gratis 1 Bulan Pertama).`
+          : `Tagihan ${selectedCustomer.name} (${formatPeriod(period)}) tersimpan: pemakaian ${savedBill.usage} m³, total ${formatRupiah(savedBill.totalBill)}.`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pencatatan meteran.');
@@ -217,6 +235,7 @@ export function MeterInputPage() {
               filteredCustomers.map((c) => {
                 const recorded = periodBillMap.get(c.customerCode);
                 const isSelected = c.customerCode === selectedCode;
+                const willBeFree = isBillFreeFirstMonth(c, bills, period);
                 return (
                   <button
                     key={c.customerCode}
@@ -237,15 +256,23 @@ export function MeterInputPage() {
                         Meter terakhir: {c.lastMeter} m³
                       </p>
                     </div>
-                    {recorded ? (
-                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                        ✓ {recorded.currMeter} m³
-                      </span>
-                    ) : (
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        Belum
-                      </span>
-                    )}
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                      {willBeFree && !recorded && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-900">
+                          <Gift className="h-3 w-3" />
+                          Gratis Bln 1
+                        </span>
+                      )}
+                      {recorded ? (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          ✓ {recorded.currMeter} m³{recorded.isFreeFirstMonth ? ' • Gratis' : ''}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          Belum
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })
@@ -296,6 +323,19 @@ export function MeterInputPage() {
                   )}
                 </div>
               </div>
+
+              {isFreeMonth && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-teal-300 bg-teal-50 p-3.5 text-xs text-teal-950">
+                  <Gift className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
+                  <div>
+                    <p className="font-extrabold">Promo Gratis 1 Bulan Pertama Aktif</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-teal-900/90">
+                      Angka kibik tetap dicatat sebagai patokan meteran bulan ke-2, namun{' '}
+                      <strong>pemakaian air &amp; biaya admin otomatis Rp 0 (Lunas)</strong>.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {errorMsg && (
                 <div
@@ -348,9 +388,19 @@ export function MeterInputPage() {
               </div>
 
               {/* Kalkulasi Otomatis Persis Rumus Spreadsheet */}
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-                <p className="mb-2 text-xs font-extrabold tracking-wide text-amber-900 uppercase">
-                  Rincian Perhitungan Otomatis
+              <div
+                className={`rounded-2xl border p-4 ${
+                  isFreeMonth
+                    ? 'border-teal-200 bg-teal-50/60'
+                    : 'border-amber-200 bg-amber-50/60'
+                }`}
+              >
+                <p
+                  className={`mb-2 text-xs font-extrabold tracking-wide uppercase ${
+                    isFreeMonth ? 'text-teal-900' : 'text-amber-900'
+                  }`}
+                >
+                  Rincian Perhitungan Otomatis{isFreeMonth ? ' • Promo Gratis Bln 1' : ''}
                 </p>
                 <div className="space-y-1.5 text-sm">
                   <div className="flex justify-between">
@@ -371,22 +421,41 @@ export function MeterInputPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600">
-                      Tagihan Pakai ({usagePreview && usagePreview > 0 ? usagePreview : 0} m³ ×{' '}
-                      {formatRupiah(tarifUsed)})
+                      {isFreeMonth
+                        ? 'Tagihan Pakai (Gratis Bulan Pertama)'
+                        : `Tagihan Pakai (${usagePreview && usagePreview > 0 ? usagePreview : 0} m³ × ${formatRupiah(tarifUsed)})`}
                     </span>
                     <span className="font-semibold tabular-nums">
-                      {formatRupiah(usageChargePreview)}
+                      {isFreeMonth ? (
+                        <span className="font-bold text-teal-800">Rp 0 (Gratis)</span>
+                      ) : (
+                        formatRupiah(usageChargePreview)
+                      )}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Biaya Admin Bulanan (wajib)</span>
-                    <span className="font-semibold tabular-nums">{formatRupiah(adminUsed)}</span>
+                    <span className="text-slate-600">
+                      {isFreeMonth ? 'Biaya Admin Bulanan (Gratis)' : 'Biaya Admin Bulanan (wajib)'}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {isFreeMonth ? (
+                        <span className="font-bold text-teal-800">Rp 0 (Gratis)</span>
+                      ) : (
+                        formatRupiah(adminUsed)
+                      )}
+                    </span>
                   </div>
-                  <div className="flex justify-between border-t border-amber-300 pt-2 text-base font-extrabold text-emerald-950">
+                  <div
+                    className={`flex justify-between border-t pt-2 text-base font-extrabold text-emerald-950 ${
+                      isFreeMonth ? 'border-teal-300' : 'border-amber-300'
+                    }`}
+                  >
                     <span>Total Tagihan {formatPeriod(period)}</span>
                     <span className="tabular-nums">
                       {usagePreview !== null && usagePreview >= 0
-                        ? formatRupiah(totalBillPreview)
+                        ? isFreeMonth
+                          ? 'Rp 0 (Lunas)'
+                          : formatRupiah(totalBillPreview)
                         : '-'}
                     </span>
                   </div>
@@ -407,23 +476,33 @@ export function MeterInputPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+              <div
+                className={`grid grid-cols-1 gap-2.5 pt-1 ${
+                  isFreeMonth && selectedCustomer.totalArrears === 0 ? '' : 'sm:grid-cols-2'
+                }`}
+              >
                 <button
                   type="submit"
                   disabled={saving}
                   className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan Tagihan'}
+                  {saving
+                    ? 'Menyimpan...'
+                    : isFreeMonth
+                      ? 'Simpan Meteran (Gratis Rp 0 • Lunas)'
+                      : 'Simpan Tagihan'}
                 </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void handleSave(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
-                >
-                  <Wallet className="h-4 w-4" />
-                  Simpan &amp; Langsung Bayar
-                </button>
+                {(!isFreeMonth || selectedCustomer.totalArrears > 0) && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleSave(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
+                  >
+                    <Wallet className="h-4 w-4" />
+                    Simpan &amp; Langsung Bayar
+                  </button>
+                )}
               </div>
             </form>
           )}

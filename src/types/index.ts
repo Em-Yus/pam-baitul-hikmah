@@ -24,6 +24,10 @@ export interface Customer {
   lastMeter: number;
   lastPeriod: string; // YYYY-MM atau ''
   totalArrears: number;
+  /** Promo gratis 1 bulan pertama khusus pelanggan baru (Pemakaian Rp 0 & Biaya Admin Rp 0) */
+  freeFirstMonth?: boolean;
+  /** Periode (YYYY-MM) saat promo gratis bulan pertama telah digunakan */
+  freeFirstMonthPeriod?: string;
   active: boolean;
   fcmTokens: string[];
   createdAt: string;
@@ -49,6 +53,8 @@ export interface Bill {
   paidAmount: number;
   remainingAmount: number;
   status: BillStatus;
+  /** True jika tagihan bulan pertama gratis (pelanggan baru) */
+  isFreeFirstMonth?: boolean;
   notes: string;
   recordedByUid: string;
   recordedByName: string;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bell, CheckCircle2, Droplets, Printer, QrCode, AlertTriangle } from 'lucide-react';
+import { Bell, CheckCircle2, Droplets, Gift, Printer, QrCode, AlertTriangle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Payment } from '../types';
 import {
@@ -74,10 +74,20 @@ export function CustomerPortalPage() {
             </span>
             <h1 className="mt-2 text-2xl font-extrabold">{customer.name}</h1>
             <p className="text-xs text-emerald-50">{customer.address || settings.address}</p>
-            <p className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1 text-xs font-semibold">
-              <Droplets className="h-4 w-4 text-amber-200" />
-              Meteran Terakhir: <strong>{formatNumber(customer.lastMeter)} m³</strong>
-            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1 text-xs font-semibold">
+                <Droplets className="h-4 w-4 text-amber-200" />
+                Meteran Terakhir: <strong>{formatNumber(customer.lastMeter)} m³</strong>
+              </p>
+              {customer.freeFirstMonth &&
+                !customer.freeFirstMonthPeriod &&
+                !myBills.some((b) => b.isFreeFirstMonth) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-50">
+                    <Gift className="h-3.5 w-3.5" />
+                    Promo Gratis 1 Bulan Pertama
+                  </span>
+                )}
+            </div>
           </div>
 
           <div className="w-full rounded-2xl bg-white p-4 text-slate-900 shadow-sm sm:w-auto sm:min-w-[230px]">
@@ -173,7 +183,9 @@ export function CustomerPortalPage() {
                     <td data-label="Pemakaian" className="px-3 py-2.5 text-right tabular-nums">
                       {b.period === OPENING_ARREARS_PERIOD
                         ? 'Sisa tunggakan buku lama'
-                        : `${b.usage} m³ (${formatRupiah(b.usageCharge)} + Admin ${formatRupiah(b.adminFee)})`}
+                        : b.isFreeFirstMonth
+                          ? `${b.usage} m³ (Promo Gratis Bulan Pertama)`
+                          : `${b.usage} m³ (${formatRupiah(b.usageCharge)} + Admin ${formatRupiah(b.adminFee)})`}
                     </td>
                     <td
                       data-label="Total Tagihan"
@@ -185,7 +197,7 @@ export function CustomerPortalPage() {
                       data-label="Sudah Bayar"
                       className="px-3 py-2.5 text-right font-semibold text-emerald-700 tabular-nums"
                     >
-                      {formatRupiah(b.paidAmount)}
+                      {b.isFreeFirstMonth ? '-' : formatRupiah(b.paidAmount)}
                     </td>
                     <td data-label="Status" className="px-3 py-2.5 text-right">
                       <span
@@ -197,11 +209,13 @@ export function CustomerPortalPage() {
                               : 'bg-red-100 text-red-700'
                         }`}
                       >
-                        {b.status === 'paid'
-                          ? 'Lunas'
-                          : b.status === 'partial'
-                            ? `Cicil (Sisa ${formatRupiah(b.remainingAmount)})`
-                            : 'Belum Bayar'}
+                        {b.isFreeFirstMonth
+                          ? 'Lunas (Gratis Bln 1)'
+                          : b.status === 'paid'
+                            ? 'Lunas'
+                            : b.status === 'partial'
+                              ? `Cicil (Sisa ${formatRupiah(b.remainingAmount)})`
+                              : 'Belum Bayar'}
                       </span>
                     </td>
                   </tr>

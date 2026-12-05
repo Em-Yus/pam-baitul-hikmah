@@ -168,8 +168,9 @@ export function CustomerCardModal({
 
           ctx.textAlign = 'left';
           ctx.font = '14px system-ui, sans-serif';
-          const statusText =
-            bill.status === 'paid'
+          const statusText = bill.isFreeFirstMonth
+            ? 'Gratis Bln 1'
+            : bill.status === 'paid'
               ? 'Lunas'
               : bill.status === 'partial'
                 ? `Kurang ${formatNumber(bill.remainingAmount)}`
@@ -353,7 +354,13 @@ export function CustomerCardModal({
                         {bill ? formatNumber(bill.totalBill) : ''}
                       </td>
                       <td className="border border-slate-300 px-2 py-1.5 text-right font-semibold tabular-nums text-emerald-800">
-                        {bill && bill.paidAmount > 0 ? formatNumber(bill.paidAmount) : ''}
+                        {bill
+                          ? bill.isFreeFirstMonth
+                            ? '-'
+                            : bill.paidAmount > 0
+                              ? formatNumber(bill.paidAmount)
+                              : ''
+                          : ''}
                       </td>
                       <td className="border border-slate-300 px-2.5 py-1.5">
                         {bill ? (
@@ -366,11 +373,13 @@ export function CustomerCardModal({
                                   : 'text-red-600'
                             }`}
                           >
-                            {bill.status === 'paid'
-                              ? 'Lunas'
-                              : bill.status === 'partial'
-                                ? `Sisa ${formatNumber(bill.remainingAmount)}`
-                                : 'Belum bayar'}
+                            {bill.isFreeFirstMonth
+                              ? 'Gratis Bln 1'
+                              : bill.status === 'paid'
+                                ? 'Lunas'
+                                : bill.status === 'partial'
+                                  ? `Sisa ${formatNumber(bill.remainingAmount)}`
+                                  : 'Belum bayar'}
                           </span>
                         ) : (
                           ''

@@ -1,6 +1,44 @@
-import type { ParsedQrPayload } from '../types';
+import type { Bill, Customer, ParsedQrPayload } from '../types';
 
 export const OPENING_ARREARS_PERIOD = '0000-00';
+
+/**
+ * Cek apakah pencatatan meteran pelanggan pada periode tertentu berhak mendapat
+ * promo Gratis 1 Bulan Pertama (Pemakaian Rp 0 & Biaya Admin Rp 0).
+ */
+export function isBillFreeFirstMonth(
+  customer: Pick<Customer, 'customerCode' | 'freeFirstMonth' | 'freeFirstMonthPeriod'>,
+  bills: Pick<Bill, 'customerCode' | 'period' | 'isFreeFirstMonth' | 'paidAmount'>[],
+  period: string
+): boolean {
+  if (!period || period === OPENING_ARREARS_PERIOD) return false;
+  const monthlyBills = bills.filter(
+    (b) => b.customerCode === customer.customerCode && b.period !== OPENING_ARREARS_PERIOD
+  );
+  const existingForPeriod = monthlyBills.find((b) => b.period === period);
+
+  // Jika periode ini sudah tercatat sebagai bulan pertama gratis, tetap pertahankan saat diedit
+  if (existingForPeriod?.isFreeFirstMonth) return true;
+  if (!customer.freeFirstMonth) return false;
+
+  // Jika promo sudah terpakai di satu periode tertentu, hanya periode itu yang gratis
+  if (customer.freeFirstMonthPeriod) {
+    return customer.freeFirstMonthPeriod === period;
+  }
+  const usedBill = monthlyBills.find((b) => b.isFreeFirstMonth);
+  if (usedBill) {
+    return usedBill.period === period;
+  }
+
+  // Hanya berlaku pada tagihan bulanan pertama (belum ada tagihan bulanan di periode lain)
+  const otherMonthlyBills = monthlyBills.filter((b) => b.period !== period);
+  if (otherMonthlyBills.length > 0) return false;
+
+  // Jangan nol-kan tagihan yang sudah memiliki transaksi pembayaran kas
+  if (existingForPeriod && existingForPeriod.paidAmount > 0) return false;
+
+  return true;
+}
 
 export const MONTH_NAMES_ID = [
   'Januari',

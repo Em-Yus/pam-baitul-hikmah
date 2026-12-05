@@ -21,6 +21,7 @@ export function ReportsPage() {
         month: m,
         name,
         houses: mBills.length,
+        freeCount: mBills.filter((b) => b.isFreeFirstMonth).length,
         usage: mBills.reduce((s, b) => s + b.usage, 0),
         totalBill: mBills.reduce((s, b) => s + b.totalBill, 0),
         totalPaid: mBills.reduce((s, b) => s + b.paidAmount, 0),
@@ -152,6 +153,11 @@ export function ReportsPage() {
                   </th>
                   <td data-label="Rumah Tercatat" className="px-3 py-2.5 text-right tabular-nums">
                     {row.houses}
+                    {row.freeCount > 0 && (
+                      <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                        {row.freeCount} gratis
+                      </span>
+                    )}
                   </td>
                   <td data-label="Pemakaian" className="px-3 py-2.5 text-right tabular-nums">
                     {formatNumber(row.usage)} m³

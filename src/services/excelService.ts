@@ -54,7 +54,7 @@ export function exportBillingReportExcel(params: {
         rowPemakaian.push(b.usage);
         rowTagihan.push(b.usageCharge);
         rowAdmin.push(b.adminFee);
-        rowBayar.push(b.paidAmount);
+        rowBayar.push(b.isFreeFirstMonth ? 'GRATIS BLN 1' : b.paidAmount);
         totalUsage += b.usage;
         totalUsageCharge += b.usageCharge;
         totalAdmin += b.adminFee;
