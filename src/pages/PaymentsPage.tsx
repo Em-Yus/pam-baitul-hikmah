@@ -11,6 +11,7 @@ import {
 import { useApp } from '../context/AppContext';
 import type { Payment, PaymentMethod } from '../types';
 import {
+  OPENING_ARREARS_PERIOD,
   formatDateTimeId,
   formatPeriod,
   formatRupiah,
@@ -300,7 +301,9 @@ export function PaymentsPage() {
                             <p className="font-bold text-emerald-950">
                               {formatPeriod(b.period)}{' '}
                               <span className="font-normal text-slate-500">
-                                ({b.prevMeter}→{b.currMeter} m³ • pakai {b.usage} m³)
+                                {b.period === OPENING_ARREARS_PERIOD
+                                  ? '(Saldo buku lama)'
+                                  : `(${b.prevMeter}→${b.currMeter} m³ • pakai ${b.usage} m³)`}
                               </span>
                             </p>
                             <p className="text-[11px] text-slate-600">

@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react';
 import { Bell, CheckCircle2, Droplets, Printer, QrCode, AlertTriangle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Payment } from '../types';
-import { formatDateTimeId, formatNumber, formatPeriod, formatRupiah } from '../utils/format';
+import {
+  OPENING_ARREARS_PERIOD,
+  formatDateTimeId,
+  formatNumber,
+  formatPeriod,
+  formatRupiah,
+} from '../utils/format';
 import { CustomerCardModal } from '../components/CustomerCardModal';
 import { ReceiptModal } from '../components/ReceiptModal';
 
@@ -160,10 +166,14 @@ export function CustomerPortalPage() {
                       {formatPeriod(b.period)}
                     </th>
                     <td data-label="Angka Kibik" className="px-3 py-2.5 text-right tabular-nums">
-                      {b.prevMeter} → {b.currMeter} m³
+                      {b.period === OPENING_ARREARS_PERIOD
+                        ? 'Saldo awal'
+                        : `${b.prevMeter} → ${b.currMeter} m³`}
                     </td>
                     <td data-label="Pemakaian" className="px-3 py-2.5 text-right tabular-nums">
-                      {b.usage} m³ ({formatRupiah(b.usageCharge)} + Admin {formatRupiah(b.adminFee)})
+                      {b.period === OPENING_ARREARS_PERIOD
+                        ? 'Sisa tunggakan buku lama'
+                        : `${b.usage} m³ (${formatRupiah(b.usageCharge)} + Admin ${formatRupiah(b.adminFee)})`}
                     </td>
                     <td
                       data-label="Total Tagihan"

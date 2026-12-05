@@ -3,6 +3,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { AppSettings, Bill, BluetoothDeviceInfo, Customer, Payment } from '../types';
 import {
+  OPENING_ARREARS_PERIOD,
   formatDateTimeId,
   formatNumber,
   formatPeriod,
@@ -85,13 +86,17 @@ export function buildReceipt58mmLines(data: ReceiptPayload): string[] {
   ];
 
   if (bill) {
-    lines.push(
-      padLine58mm('Meteran', `${bill.prevMeter} -> ${bill.currMeter} m3`),
-      padLine58mm(`Pakai ${bill.usage} m3`, formatRupiah(bill.usageCharge)),
-      padLine58mm('Biaya Admin', formatRupiah(bill.adminFee)),
-      padLine58mm('Tagihan Bln', formatRupiah(bill.totalBill)),
-      divider
-    );
+    if (bill.period === OPENING_ARREARS_PERIOD) {
+      lines.push(padLine58mm('Tunggakan Awal', formatRupiah(bill.totalBill)), divider);
+    } else {
+      lines.push(
+        padLine58mm('Meteran', `${bill.prevMeter} -> ${bill.currMeter} m3`),
+        padLine58mm(`Pakai ${bill.usage} m3`, formatRupiah(bill.usageCharge)),
+        padLine58mm('Biaya Admin', formatRupiah(bill.adminFee)),
+        padLine58mm('Tagihan Bln', formatRupiah(bill.totalBill)),
+        divider
+      );
+    }
   }
 
   lines.push(
@@ -182,12 +187,19 @@ export function renderReceiptToPngDataUrl(data: ReceiptPayload): string {
   ];
 
   if (bill) {
-    rows.push(
-      { left: 'Angka Kibik', right: `${bill.prevMeter} -> ${bill.currMeter} m³` },
-      { left: `Pemakaian (${bill.usage} m³ x ${formatNumber(bill.tarifPerKibik)})`, right: formatRupiah(bill.usageCharge) },
-      { left: 'Biaya Admin', right: formatRupiah(bill.adminFee) },
-      { left: 'Total Tagihan Bulan Ini', right: formatRupiah(bill.totalBill), bold: true }
-    );
+    if (bill.period === OPENING_ARREARS_PERIOD) {
+      rows.push({ left: 'Tunggakan Awal (Buku Lama)', right: formatRupiah(bill.totalBill), bold: true });
+    } else {
+      rows.push(
+        { left: 'Angka Kibik', right: `${bill.prevMeter} -> ${bill.currMeter} m³` },
+        {
+          left: `Pemakaian (${bill.usage} m³ x ${formatNumber(bill.tarifPerKibik)})`,
+          right: formatRupiah(bill.usageCharge),
+        },
+        { left: 'Biaya Admin', right: formatRupiah(bill.adminFee) },
+        { left: 'Total Tagihan Bulan Ini', right: formatRupiah(bill.totalBill), bold: true }
+      );
+    }
   }
 
   rows.push(
@@ -347,12 +359,14 @@ export function buildWhatsAppReceiptUrl(data: ReceiptPayload): string {
     `Pelanggan: *${customer.name}* (${customer.customerCode})`,
     `Periode: ${formatPeriod(payment.period)}`,
     ...(bill
-      ? [
-          `Meteran: ${bill.prevMeter} → ${bill.currMeter} m³ (${bill.usage} m³)`,
-          `Tagihan Air: ${formatRupiah(bill.usageCharge)}`,
-          `Biaya Admin: ${formatRupiah(bill.adminFee)}`,
-          `Total Bulan Ini: ${formatRupiah(bill.totalBill)}`,
-        ]
+      ? bill.period === OPENING_ARREARS_PERIOD
+        ? [`Tunggakan Awal: ${formatRupiah(bill.totalBill)}`]
+        : [
+            `Meteran: ${bill.prevMeter} → ${bill.currMeter} m³ (${bill.usage} m³)`,
+            `Tagihan Air: ${formatRupiah(bill.usageCharge)}`,
+            `Biaya Admin: ${formatRupiah(bill.adminFee)}`,
+            `Total Bulan Ini: ${formatRupiah(bill.totalBill)}`,
+          ]
       : []),
     `*Dibayar: ${formatRupiah(payment.amount)}* (${payment.method === 'tunai' ? 'Tunai' : 'Transfer'})`,
     `Sisa Total Tunggakan: *${formatRupiah(remainingTotalArrears)}*`,

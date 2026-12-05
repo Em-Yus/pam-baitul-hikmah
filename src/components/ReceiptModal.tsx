@@ -9,7 +9,13 @@ import {
   printReceiptBluetooth58mm,
   type ReceiptPayload,
 } from '../services/printerService';
-import { formatDateTimeId, formatNumber, formatPeriod, formatRupiah } from '../utils/format';
+import {
+  OPENING_ARREARS_PERIOD,
+  formatDateTimeId,
+  formatNumber,
+  formatPeriod,
+  formatRupiah,
+} from '../utils/format';
 
 interface ReceiptModalProps {
   open: boolean;
@@ -108,26 +114,35 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
             <>
               <div className="my-2.5 border-t border-dashed border-slate-400" />
               <div className="space-y-1">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Meteran</span>
-                  <span>
-                    {bill.prevMeter} → {bill.currMeter} m³
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">
-                    Pakai {bill.usage} m³ × {formatNumber(bill.tarifPerKibik)}
-                  </span>
-                  <span>{formatRupiah(bill.usageCharge)}</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Biaya Admin</span>
-                  <span>{formatRupiah(bill.adminFee)}</span>
-                </div>
-                <div className="flex justify-between gap-2 font-semibold">
-                  <span>Tagihan Bulan Ini</span>
-                  <span>{formatRupiah(bill.totalBill)}</span>
-                </div>
+                {bill.period === OPENING_ARREARS_PERIOD ? (
+                  <div className="flex justify-between gap-2 font-semibold">
+                    <span>Tunggakan Awal</span>
+                    <span>{formatRupiah(bill.totalBill)}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-600">Meteran</span>
+                      <span>
+                        {bill.prevMeter} → {bill.currMeter} m³
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-600">
+                        Pakai {bill.usage} m³ × {formatNumber(bill.tarifPerKibik)}
+                      </span>
+                      <span>{formatRupiah(bill.usageCharge)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-600">Biaya Admin</span>
+                      <span>{formatRupiah(bill.adminFee)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2 font-semibold">
+                      <span>Tagihan Bulan Ini</span>
+                      <span>{formatRupiah(bill.totalBill)}</span>
+                    </div>
+                  </>
+                )}
               </div>
             </>
           )}

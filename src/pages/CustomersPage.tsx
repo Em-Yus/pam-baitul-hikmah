@@ -19,7 +19,12 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { canDeleteCustomer, canManageCustomers } from '../utils/permissions';
-import { formatPeriod, formatRupiah, parseQrPayload } from '../utils/format';
+import {
+  OPENING_ARREARS_PERIOD,
+  formatPeriod,
+  formatRupiah,
+  parseQrPayload,
+} from '../utils/format';
 import { ModalDialog } from '../components/ModalDialog';
 import { CustomerCardModal } from '../components/CustomerCardModal';
 import { QrScannerModal } from '../components/QrScannerModal';
@@ -43,6 +48,7 @@ export function CustomersPage() {
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [initialMeter, setInitialMeter] = useState('0');
+  const [openingArrears, setOpeningArrears] = useState('0');
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -89,17 +95,22 @@ export function CustomersPage() {
     setAddress('');
     setPhone('');
     setInitialMeter('0');
+    setOpeningArrears('0');
     setActive(true);
     setFormError('');
     setFormOpen(true);
   };
 
   const openEdit = (c: Customer) => {
+    const existingOpening = bills.find(
+      (b) => b.customerCode === c.customerCode && b.period === OPENING_ARREARS_PERIOD
+    );
     setEditing(c);
     setName(c.name);
     setAddress(c.address);
     setPhone(c.phone);
     setInitialMeter(String(c.initialMeter));
+    setOpeningArrears(String(existingOpening ? existingOpening.totalBill : 0));
     setActive(c.active);
     setFormError('');
     setFormOpen(true);
@@ -117,6 +128,7 @@ export function CustomersPage() {
           address,
           phone,
           initialMeter: Number(initialMeter) || 0,
+          openingArrears: Number(openingArrears) || 0,
           active,
         },
         Boolean(editing)
@@ -663,6 +675,27 @@ export function CustomersPage() {
                 className="field-input mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-emerald-500"
               />
             </div>
+          </div>
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+            <label htmlFor="cust-opening-arrears" className="block text-xs font-bold text-amber-950">
+              Tunggakan Lama / Saldo Awal (Rp) — Opsional
+            </label>
+            <p id="cust-arrears-hint" className="mt-0.5 mb-1.5 text-[11px] text-amber-900/80">
+              Isi jika pelanggan masih punya sisa tunggakan dari catatan buku lama (isi 0 jika tidak
+              ada). Otomatis masuk ke tagihan &amp; bisa dicicil/dilunasi di menu Bayar.
+            </p>
+            <input
+              id="cust-opening-arrears"
+              type="number"
+              min={0}
+              inputMode="numeric"
+              aria-describedby="cust-arrears-hint"
+              value={openingArrears}
+              onChange={(e) => setOpeningArrears(e.target.value)}
+              placeholder="0"
+              className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-sm font-extrabold text-amber-950 tabular-nums outline-none focus:border-amber-500"
+            />
           </div>
 
           {editing && (

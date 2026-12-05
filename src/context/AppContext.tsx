@@ -38,6 +38,7 @@ import {
   SEED_STAFF_USERS,
 } from '../data/seedData';
 import {
+  OPENING_ARREARS_PERIOD,
   formatPeriod,
   formatRupiah,
   generateId,
@@ -109,6 +110,7 @@ export interface SaveCustomerInput {
   address: string;
   phone: string;
   initialMeter: number;
+  openingArrears?: number;
   active?: boolean;
 }
 
@@ -755,6 +757,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (input: SaveCustomerInput, isEdit = false): Promise<Customer> => {
       const now = new Date().toISOString();
       const existingList = mode === 'demo' ? loadDemoDb().customers : customers;
+      const existingBills = mode === 'demo' ? loadDemoDb().bills : bills;
 
       let code = input.customerCode?.trim().toUpperCase() || '';
       if (!code) {
@@ -772,13 +775,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         throw new Error(`ID Pelanggan "${code}" sudah terdaftar atas nama ${existing.name}.`);
       }
 
+      const parsedInitialMeter = Math.max(0, Number(input.initialMeter) || 0);
+      const parsedOpeningArrears = Math.max(0, Math.round(Number(input.openingArrears) || 0));
+      const openingBillId = `${code}_${OPENING_ARREARS_PERIOD}`;
+      const existingOpeningBill = existingBills.find((b) => b.billId === openingBillId);
+
+      if (existingOpeningBill && parsedOpeningArrears < existingOpeningBill.paidAmount) {
+        throw new Error(
+          `Tunggakan awal tidak boleh lebih kecil dari jumlah yang sudah dibayar (${formatRupiah(existingOpeningBill.paidAmount)}).`
+        );
+      }
+
+      let openingBillAction: { type: 'set'; bill: Bill } | { type: 'delete'; billId: string } | null = null;
+      let nextBillsList = existingBills;
+
+      if (parsedOpeningArrears > 0) {
+        const paidAmount = existingOpeningBill?.paidAmount || 0;
+        const remainingAmount = Math.max(0, parsedOpeningArrears - paidAmount);
+        const status = remainingAmount === 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
+        const openingBill: Bill = {
+          billId: openingBillId,
+          customerCode: code,
+          customerName: input.name.trim(),
+          period: OPENING_ARREARS_PERIOD,
+          year: 0,
+          month: 0,
+          prevMeter: parsedInitialMeter,
+          currMeter: parsedInitialMeter,
+          usage: 0,
+          tarifPerKibik: 0,
+          usageCharge: 0,
+          adminFee: 0,
+          totalBill: parsedOpeningArrears,
+          paidAmount,
+          remainingAmount,
+          status,
+          notes: 'Sisa tunggakan lama (buku manual)',
+          recordedByUid: existingOpeningBill?.recordedByUid || session?.uid || 'system',
+          recordedByName: existingOpeningBill?.recordedByName || session?.name || 'Admin',
+          recordedAt: existingOpeningBill?.recordedAt || now,
+          updatedAt: now,
+        };
+        openingBillAction = { type: 'set', bill: openingBill };
+        nextBillsList = existingOpeningBill
+          ? existingBills.map((b) => (b.billId === openingBillId ? openingBill : b))
+          : [openingBill, ...existingBills];
+      } else if (existingOpeningBill && existingOpeningBill.paidAmount === 0) {
+        openingBillAction = { type: 'delete', billId: openingBillId };
+        nextBillsList = existingBills.filter((b) => b.billId !== openingBillId);
+      }
+
+      const nextTotalArrears = computeCustomerArrears(code, nextBillsList);
+
       const customer: Customer = existing
         ? {
             ...existing,
             name: input.name.trim(),
             address: input.address.trim(),
             phone: input.phone.trim(),
-            initialMeter: Number(input.initialMeter) || 0,
+            initialMeter: parsedInitialMeter,
+            // Jika belum pernah ada pencatatan bulanan, sinkronkan lastMeter dengan initialMeter baru
+            lastMeter: existing.lastPeriod ? existing.lastMeter : parsedInitialMeter,
+            totalArrears: nextTotalArrears,
             active: input.active ?? existing.active,
             updatedAt: now,
           }
@@ -787,10 +845,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             name: input.name.trim(),
             address: input.address.trim(),
             phone: input.phone.trim(),
-            initialMeter: Number(input.initialMeter) || 0,
-            lastMeter: Number(input.initialMeter) || 0,
+            initialMeter: parsedInitialMeter,
+            lastMeter: parsedInitialMeter,
             lastPeriod: '',
-            totalArrears: 0,
+            totalArrears: nextTotalArrears,
             active: input.active ?? true,
             fcmTokens: [],
             createdAt: now,
@@ -803,15 +861,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const nextCustomers = exists
             ? prev.customers.map((c) => (c.customerCode === code ? customer : c))
             : [...prev.customers, customer];
-          return { ...prev, customers: nextCustomers };
+          return { ...prev, customers: nextCustomers, bills: nextBillsList };
         });
       } else if (db) {
-        await setDoc(doc(db, 'customers', code), customer, { merge: true });
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'customers', code), customer, { merge: true });
+        if (openingBillAction?.type === 'set') {
+          batch.set(doc(db, 'bills', openingBillAction.bill.billId), openingBillAction.bill);
+        } else if (openingBillAction?.type === 'delete') {
+          batch.delete(doc(db, 'bills', openingBillAction.billId));
+        }
+        await batch.commit();
       }
 
       return customer;
     },
-    [customers, mode, mutateDemoDb]
+    [bills, customers, mode, mutateDemoDb, session]
   );
 
   // --- DELETE CUSTOMER (SUPER ADMIN & BENDAHARA) ---
@@ -874,9 +939,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const billId = `${customer.customerCode}_${input.period}`;
       const existingBill = currentBills.find((b) => b.billId === billId);
 
-      // Cari angka meteran bulan sebelumnya secara kronologis
+      // Cari angka meteran bulan sebelumnya secara kronologis (abaikan tagihan Tunggakan Awal 0000-00)
       const earlierBills = currentBills
-        .filter((b) => b.customerCode === customer.customerCode && b.period < input.period)
+        .filter(
+          (b) =>
+            b.customerCode === customer.customerCode &&
+            b.period !== OPENING_ARREARS_PERIOD &&
+            b.period < input.period
+        )
         .sort((a, b) => b.period.localeCompare(a.period));
 
       const prevMeter =
@@ -933,7 +1003,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : [bill, ...currentBills];
 
       const latestBillForCustomer = updatedBillsList
-        .filter((b) => b.customerCode === customer.customerCode)
+        .filter(
+          (b) => b.customerCode === customer.customerCode && b.period !== OPENING_ARREARS_PERIOD
+        )
         .sort((a, b) => b.period.localeCompare(a.period))[0];
 
       const newTotalArrears = computeCustomerArrears(customer.customerCode, updatedBillsList);

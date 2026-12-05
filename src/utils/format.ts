@@ -1,5 +1,7 @@
 import type { ParsedQrPayload } from '../types';
 
+export const OPENING_ARREARS_PERIOD = '0000-00';
+
 export const MONTH_NAMES_ID = [
   'Januari',
   'Februari',
@@ -26,6 +28,7 @@ export function formatNumber(value: number): string {
 }
 
 export function formatPeriod(period: string): string {
+  if (period === OPENING_ARREARS_PERIOD) return 'Tunggakan Awal';
   const [yearStr, monthStr] = period.split('-');
   const monthIdx = Number(monthStr) - 1;
   if (!yearStr || Number.isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) {

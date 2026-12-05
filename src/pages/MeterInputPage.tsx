@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
+  OPENING_ARREARS_PERIOD,
   formatNumber,
   formatPeriod,
   formatRupiah,
@@ -66,7 +67,12 @@ export function MeterInputPage() {
     if (!selectedCustomer) return 0;
     const existingForPeriod = periodBillMap.get(selectedCustomer.customerCode);
     const earlier = bills
-      .filter((b) => b.customerCode === selectedCustomer.customerCode && b.period < period)
+      .filter(
+        (b) =>
+          b.customerCode === selectedCustomer.customerCode &&
+          b.period !== OPENING_ARREARS_PERIOD &&
+          b.period < period
+      )
       .sort((a, b) => b.period.localeCompare(a.period));
     if (earlier.length > 0) return earlier[0].currMeter;
     if (existingForPeriod) return existingForPeriod.prevMeter;
