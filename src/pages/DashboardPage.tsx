@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
   CheckCheck,
-  CreditCard,
+  CheckCircle2,
   FileSpreadsheet,
   Gauge,
   Printer,
@@ -12,6 +12,7 @@ import {
   Search,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -25,16 +26,20 @@ import { canExportReports, canVerifyDeposit } from '../utils/permissions';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { ReceiptModal } from '../components/ReceiptModal';
 import { CustomerCardModal } from '../components/CustomerCardModal';
+import { MeterInputModal } from '../components/MeterInputModal';
+import { PaymentModal } from '../components/PaymentModal';
 import type { Customer, Payment } from '../types';
 
 export function DashboardPage() {
   const { session, settings, customers, bills, payments } = useApp();
-  const navigate = useNavigate();
 
   const [quickQuery, setQuickQuery] = useState('');
   const [qrOpen, setQrOpen] = useState(false);
+  const [meterCustomer, setMeterCustomer] = useState<Customer | null>(null);
+  const [payCustomer, setPayCustomer] = useState<Customer | null>(null);
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
   const [cardCustomer, setCardCustomer] = useState<Customer | null>(null);
+  const [actionToast, setActionToast] = useState('');
 
   const currentPeriod = getCurrentPeriod();
 
@@ -100,7 +105,7 @@ export function DashboardPage() {
         throw new Error(`Pelanggan dengan kode ${parsed.customerCode} tidak ditemukan.`);
       }
       setQrOpen(false);
-      navigate(`/payments?customer=${encodeURIComponent(exists.customerCode)}`);
+      setPayCustomer(exists);
       return;
     }
     throw new Error('Pindai QR pada Kartu Pelanggan untuk langsung membuka tagihan.');
@@ -175,18 +180,20 @@ export function DashboardPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Link
-                      to={`/meter?customer=${encodeURIComponent(c.customerCode)}`}
+                    <button
+                      type="button"
+                      onClick={() => setMeterCustomer(c)}
                       className="rounded-lg bg-emerald-100 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200"
                     >
                       Input Kibik
-                    </Link>
-                    <Link
-                      to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPayCustomer(c)}
                       className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                     >
                       Bayar
-                    </Link>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setCardCustomer(c)}
@@ -201,6 +208,26 @@ export function DashboardPage() {
           )}
         </div>
       </section>
+
+      {actionToast && (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-xs"
+        >
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{actionToast}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionToast('')}
+            aria-label="Tutup pemberitahuan"
+            className="rounded-lg p-0.5 text-emerald-700 hover:bg-emerald-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Ringkasan KPI */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -256,28 +283,30 @@ export function DashboardPage() {
       {/* Pintasan Cepat */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link
-          to="/meter"
+          to="/customers"
           className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white p-3.5 transition hover:border-emerald-400 hover:bg-emerald-50/40"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-            <Gauge className="h-5 w-5" />
+            <Users className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-emerald-950">Input Kibik</p>
-            <p className="text-[11px] text-slate-500">Catat meteran air</p>
+            <p className="text-sm font-bold text-emerald-950">Data Pelanggan</p>
+            <p className="text-[11px] text-slate-500">Kibik, bayar &amp; kartu QR</p>
           </div>
         </Link>
 
         <Link
-          to="/payments"
+          to="/customers?filter=unrecorded"
           className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white p-3.5 transition hover:border-emerald-400 hover:bg-emerald-50/40"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-            <CreditCard className="h-5 w-5" />
+            <Gauge className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-emerald-950">Terima Bayar</p>
-            <p className="text-[11px] text-slate-500">Lunas, cicil &amp; struk</p>
+            <p className="text-sm font-bold text-emerald-950">Belum Catat</p>
+            <p className="text-[11px] text-slate-500">
+              {Math.max(0, stats.activeCustomers - stats.thisMonthRecorded)} rumah bulan ini
+            </p>
           </div>
         </Link>
 
@@ -348,12 +377,13 @@ export function DashboardPage() {
                     <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-800">
                       {formatRupiah(c.totalArrears)}
                     </span>
-                    <Link
-                      to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
+                    <button
+                      type="button"
+                      onClick={() => setPayCustomer(c)}
                       className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                     >
                       Tagih
-                    </Link>
+                    </button>
                   </div>
                 </li>
               ))}
@@ -366,10 +396,10 @@ export function DashboardPage() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-extrabold text-emerald-950">Pembayaran Terbaru</h2>
             <Link
-              to="/payments"
+              to="/customers"
               className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
             >
-              Riwayat <ArrowRight className="h-3.5 w-3.5" />
+              Pelanggan <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {recentPayments.length === 0 ? (
@@ -414,12 +444,47 @@ export function DashboardPage() {
         </section>
       </div>
 
+      <MeterInputModal
+        open={Boolean(meterCustomer)}
+        onClose={() => setMeterCustomer(null)}
+        customer={meterCustomer}
+        onSaved={(savedBill, cust) => {
+          setActionToast(
+            savedBill.isFreeFirstMonth
+              ? `Meteran ${cust.name} (${formatPeriod(savedBill.period)}) tersimpan: ${savedBill.usage} m³ — Tagihan Rp 0 (Lunas, Gratis 1 Bulan Pertama).`
+              : `Tagihan ${cust.name} (${formatPeriod(savedBill.period)}) tersimpan: pemakaian ${savedBill.usage} m³, total ${formatRupiah(savedBill.totalBill)}.`
+          );
+        }}
+        onSavedAndPay={(cust) => {
+          setMeterCustomer(null);
+          setPayCustomer(cust);
+        }}
+      />
+
+      <PaymentModal
+        open={Boolean(payCustomer)}
+        onClose={() => setPayCustomer(null)}
+        customer={payCustomer}
+        onOpenReceipt={(payment) => {
+          setPayCustomer(null);
+          setReceiptPayment(payment);
+        }}
+        onOpenMeter={(cust) => {
+          setPayCustomer(null);
+          setMeterCustomer(cust);
+        }}
+        onOpenCard={(cust) => {
+          setPayCustomer(null);
+          setCardCustomer(cust);
+        }}
+      />
+
       <QrScannerModal
         open={qrOpen}
         onClose={() => setQrOpen(false)}
         onScan={handleScanCustomerQr}
         title="Scan QR Kartu Pelanggan"
-        subtitle="Arahkan ke QR di kartu pelanggan untuk langsung membuka halaman tagihan & pembayaran."
+        subtitle="Arahkan ke QR di kartu pelanggan untuk langsung membuka popup tagihan & pembayaran."
         contextHint="customer"
       />
 

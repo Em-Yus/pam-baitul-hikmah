@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,6 +17,7 @@ import {
   Trash2,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { canDeleteCustomer, canManageCustomers } from '../utils/permissions';
@@ -24,17 +25,27 @@ import {
   OPENING_ARREARS_PERIOD,
   formatPeriod,
   formatRupiah,
+  getCurrentPeriod,
   parseQrPayload,
 } from '../utils/format';
 import { ModalDialog } from '../components/ModalDialog';
 import { CustomerCardModal } from '../components/CustomerCardModal';
+import { MeterInputModal } from '../components/MeterInputModal';
+import { PaymentModal } from '../components/PaymentModal';
+import { ReceiptModal } from '../components/ReceiptModal';
 import { QrScannerModal } from '../components/QrScannerModal';
-import type { Customer } from '../types';
+import type { Customer, Payment } from '../types';
 
 export function CustomersPage() {
   const { session, settings, customers, bills, saveCustomer, deleteCustomer } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'arrears' | 'clear'>('all');
+  const [meterPeriod, setMeterPeriod] = useState<string>(getCurrentPeriod());
+  const [filter, setFilter] = useState<'all' | 'unrecorded' | 'arrears' | 'clear'>(() => {
+    const param = searchParams.get('filter');
+    if (param === 'unrecorded' || param === 'arrears' || param === 'clear') return param;
+    return 'all';
+  });
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const [formOpen, setFormOpen] = useState(false);
@@ -42,7 +53,13 @@ export function CustomersPage() {
   const [deletingTarget, setDeletingTarget] = useState<Customer | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  // Popup operasional langsung di halaman Pelanggan (Kibik, Bayar, Kartu, Struk)
+  const [meterCustomer, setMeterCustomer] = useState<Customer | null>(null);
+  const [payCustomer, setPayCustomer] = useState<Customer | null>(null);
   const [cardCustomer, setCardCustomer] = useState<Customer | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<Payment | null>(null);
+  const [actionToast, setActionToast] = useState('');
   const [qrOpen, setQrOpen] = useState(false);
 
   const [name, setName] = useState('');
@@ -67,18 +84,57 @@ export function CustomersPage() {
     return `BH-${String(maxNum + 1).padStart(3, '0')}`;
   }, [customers]);
 
+  // Dukung pintasan query param (contoh: /customers?filter=unrecorded atau ?customer=BH-001&action=pay)
+  useEffect(() => {
+    const paramFilter = searchParams.get('filter');
+    const paramCustomer = searchParams.get('customer');
+    const paramAction = searchParams.get('action');
+
+    if (paramFilter === 'unrecorded' || paramFilter === 'arrears' || paramFilter === 'clear') {
+      setFilter(paramFilter);
+    }
+
+    if (paramCustomer && customers.length > 0) {
+      const target = customers.find(
+        (c) => c.customerCode.toUpperCase() === paramCustomer.toUpperCase()
+      );
+      if (target) {
+        if (paramAction === 'meter') setMeterCustomer(target);
+        else if (paramAction === 'pay') setPayCustomer(target);
+        else if (paramAction === 'card') setCardCustomer(target);
+        else setQuery(target.customerCode);
+        setSearchParams({}, { replace: true });
+      }
+    } else if (paramFilter) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [customers, searchParams, setSearchParams]);
+
+  const periodBillMap = useMemo(() => {
+    const map = new Map<string, (typeof bills)[number]>();
+    bills.filter((b) => b.period === meterPeriod).forEach((b) => map.set(b.customerCode, b));
+    return map;
+  }, [bills, meterPeriod]);
+
   const counts = useMemo(() => {
+    const activeCustomers = customers.filter((c) => c.active);
+    const recorded = activeCustomers.filter((c) => periodBillMap.has(c.customerCode)).length;
+    const unrecorded = activeCustomers.length - recorded;
     const arrears = customers.filter((c) => c.totalArrears > 0).length;
     return {
       all: customers.length,
+      active: activeCustomers.length,
+      recorded,
+      unrecorded,
       arrears,
       clear: customers.length - arrears,
     };
-  }, [customers]);
+  }, [customers, periodBillMap]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return customers.filter((c) => {
+      if (filter === 'unrecorded' && (!c.active || periodBillMap.has(c.customerCode))) return false;
       if (filter === 'arrears' && c.totalArrears <= 0) return false;
       if (filter === 'clear' && c.totalArrears > 0) return false;
       if (!q) return true;
@@ -89,7 +145,7 @@ export function CustomersPage() {
         c.phone.includes(q)
       );
     });
-  }, [customers, filter, query]);
+  }, [customers, filter, periodBillMap, query]);
 
   const editingFreeMeta = useMemo(() => {
     if (!editing) {
@@ -198,18 +254,35 @@ export function CustomersPage() {
     throw new Error('QR tidak cocok dengan format Kartu Pelanggan.');
   };
 
+  const receiptCustomer = activeReceipt
+    ? customers.find((c) => c.customerCode === activeReceipt.customerCode) || null
+    : null;
+  const receiptBill = activeReceipt
+    ? bills.find((b) => b.billId === activeReceipt.billId)
+    : undefined;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-emerald-950">Data Pelanggan</h1>
           <p className="text-xs text-slate-600">
-            Total {customers.length} pelanggan terdaftar • Cetak Kartu QR tersedia untuk Penagih &amp;
-            Bendahara.
+            Total {customers.length} pelanggan • Progres {formatPeriod(meterPeriod)}:{' '}
+            <strong className="text-emerald-800">
+              {counts.recorded} / {counts.active} rumah
+            </strong>{' '}
+            sudah dicatat.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="month"
+            aria-label="Pilih bulan pencatatan kibik"
+            value={meterPeriod}
+            onChange={(e) => setMeterPeriod(e.target.value)}
+            className="rounded-xl border border-emerald-300 bg-white px-2.5 py-2 text-xs font-bold text-emerald-950 shadow-xs"
+          />
           <button
             type="button"
             onClick={() => setQrOpen(true)}
@@ -231,6 +304,26 @@ export function CustomersPage() {
         </div>
       </div>
 
+      {actionToast && (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-xs"
+        >
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{actionToast}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionToast('')}
+            aria-label="Tutup pemberitahuan"
+            className="rounded-lg p-0.5 text-emerald-700 hover:bg-emerald-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Pencarian & Filter */}
       <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -246,10 +339,11 @@ export function CustomersPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 { id: 'all', label: `Semua (${counts.all})` },
+                { id: 'unrecorded', label: `Belum Catat (${counts.unrecorded})` },
                 { id: 'arrears', label: `Menunggak (${counts.arrears})` },
                 { id: 'clear', label: `Lunas (${counts.clear})` },
               ] as const
@@ -326,6 +420,7 @@ export function CustomersPage() {
           >
             {filtered.map((c) => {
               const hasArrears = c.totalArrears > 0;
+              const recordedBill = periodBillMap.get(c.customerCode);
               const hasPendingFreeMonth = Boolean(
                 c.freeFirstMonth &&
                   !c.freeFirstMonthPeriod &&
@@ -417,7 +512,11 @@ export function CustomersPage() {
                           {c.lastMeter} <span className="text-xs font-semibold text-slate-500">m³</span>
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          {c.lastPeriod ? formatPeriod(c.lastPeriod) : 'Meter awal'}
+                          {recordedBill
+                            ? `✓ ${formatPeriod(meterPeriod)}${recordedBill.isFreeFirstMonth ? ' (Gratis)' : ''}`
+                            : c.lastPeriod
+                              ? `${formatPeriod(c.lastPeriod)} • Belum catat`
+                              : 'Meter awal • Belum catat'}
                         </p>
                       </div>
 
@@ -438,22 +537,24 @@ export function CustomersPage() {
                       </div>
                     </div>
 
-                    {/* Tombol Aksi Utama: 3 Kolom Simetris & Lega di Jempol */}
+                    {/* Tombol Aksi Utama: Popup Kibik, Popup Bayar, Popup Kartu */}
                     <div className="mt-3.5 grid grid-cols-3 gap-2">
-                      <Link
-                        to={`/meter?customer=${encodeURIComponent(c.customerCode)}`}
+                      <button
+                        type="button"
+                        onClick={() => setMeterCustomer(c)}
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-100"
                       >
                         <Gauge className="h-4 w-4 text-emerald-700" />
                         <span>Kibik</span>
-                      </Link>
-                      <Link
-                        to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPayCustomer(c)}
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
                       >
                         <Wallet className="h-4 w-4" />
                         <span>Bayar</span>
-                      </Link>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setCardCustomer(c)}
@@ -573,20 +674,22 @@ export function CustomersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-1.5">
-                          <Link
-                            to={`/meter?customer=${encodeURIComponent(c.customerCode)}`}
+                          <button
+                            type="button"
+                            onClick={() => setMeterCustomer(c)}
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                           >
                             <Gauge className="h-3.5 w-3.5" />
                             Kibik
-                          </Link>
-                          <Link
-                            to={`/payments?customer=${encodeURIComponent(c.customerCode)}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPayCustomer(c)}
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                           >
                             <Wallet className="h-3.5 w-3.5" />
                             Bayar
-                          </Link>
+                          </button>
                           <button
                             type="button"
                             onClick={() => setCardCustomer(c)}
@@ -894,6 +997,58 @@ export function CustomersPage() {
           </div>
         )}
       </ModalDialog>
+
+      <MeterInputModal
+        open={Boolean(meterCustomer)}
+        onClose={() => setMeterCustomer(null)}
+        customer={meterCustomer}
+        initialPeriod={meterPeriod}
+        onSaved={(savedBill, cust) => {
+          setActionToast(
+            savedBill.isFreeFirstMonth
+              ? `Meteran ${cust.name} (${formatPeriod(savedBill.period)}) tersimpan: ${savedBill.usage} m³ — Tagihan Rp 0 (Lunas, Gratis 1 Bulan Pertama).`
+              : `Tagihan ${cust.name} (${formatPeriod(savedBill.period)}) tersimpan: pemakaian ${savedBill.usage} m³, total ${formatRupiah(savedBill.totalBill)}.`
+          );
+        }}
+        onSavedAndPay={(cust) => {
+          setMeterCustomer(null);
+          setPayCustomer(cust);
+        }}
+      />
+
+      <PaymentModal
+        open={Boolean(payCustomer)}
+        onClose={() => setPayCustomer(null)}
+        customer={payCustomer}
+        onOpenReceipt={(payment) => {
+          setPayCustomer(null);
+          setActiveReceipt(payment);
+        }}
+        onOpenMeter={(cust) => {
+          setPayCustomer(null);
+          setMeterCustomer(cust);
+        }}
+        onOpenCard={(cust) => {
+          setPayCustomer(null);
+          setCardCustomer(cust);
+        }}
+      />
+
+      <ReceiptModal
+        open={Boolean(activeReceipt && receiptCustomer)}
+        onClose={() => setActiveReceipt(null)}
+        data={
+          activeReceipt && receiptCustomer
+            ? {
+                settings,
+                customer: receiptCustomer,
+                bill: receiptBill,
+                payment: activeReceipt,
+                remainingTotalArrears: receiptCustomer.totalArrears,
+              }
+            : null
+        }
+      />
 
       <CustomerCardModal
         open={Boolean(cardCustomer)}

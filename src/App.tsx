@@ -6,8 +6,6 @@ import { PullToRefresh } from './components/PullToRefresh';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { CustomersPage } from './pages/CustomersPage';
-import { MeterInputPage } from './pages/MeterInputPage';
-import { PaymentsPage } from './pages/PaymentsPage';
 import { DepositsPage } from './pages/DepositsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -46,8 +44,8 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/customers" element={<CustomersPage />} />
-        <Route path="/meter" element={<MeterInputPage />} />
-        <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/meter" element={<Navigate to="/customers" replace />} />
+        <Route path="/payments" element={<Navigate to="/customers" replace />} />
         <Route
           path="/deposits"
           element={

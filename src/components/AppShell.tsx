@@ -6,14 +6,12 @@ import {
   CloudOff,
   Droplets,
   FileSpreadsheet,
-  Gauge,
   LayoutDashboard,
   LogOut,
   QrCode,
   ReceiptText,
   Settings,
   Users,
-  Wallet,
   Wifi,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -85,8 +83,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     : [
         { to: '/', label: 'Dashboard', shortLabel: 'Beranda', icon: LayoutDashboard },
         { to: '/customers', label: 'Pelanggan', shortLabel: 'Pelanggan', icon: Users },
-        { to: '/meter', label: 'Input Kibik', shortLabel: 'Meteran', icon: Gauge },
-        { to: '/payments', label: 'Pembayaran', shortLabel: 'Bayar', icon: Wallet },
         ...(canVerifyDeposit(session.role)
           ? [{ to: '/deposits', label: 'Verifikasi Setoran', shortLabel: 'Setoran', icon: CheckCheck }]
           : []),
@@ -103,6 +99,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Ambil max 5 item utama untuk bottom nav mobile agar tombol tetap lega
   const mobileBottomItems = navItems.slice(0, 5);
+  const mobileGridClass =
+    mobileBottomItems.length === 3
+      ? 'grid-cols-3'
+      : mobileBottomItems.length === 4
+        ? 'grid-cols-4'
+        : 'grid-cols-5';
 
   return (
     <div className="min-h-dvh bg-brand-bg text-slate-800">
@@ -287,7 +289,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Navigasi bawah"
           className="no-print pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-emerald-200 bg-white/95 shadow-[0_-4px_16px_rgba(4,120,87,0.06)] backdrop-blur lg:hidden"
         >
-          <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1.5">
+          <div className={`mx-auto grid max-w-lg ${mobileGridClass} px-1 pt-1.5`}>
             {mobileBottomItems.map((item) => {
               const Icon = item.icon;
               return (
