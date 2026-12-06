@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Gift, Wallet } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Gift, Trash2, Wallet } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { canDeleteBill } from '../utils/permissions';
 import type { Bill, Customer } from '../types';
 import {
   OPENING_ARREARS_PERIOD,
@@ -19,6 +20,7 @@ interface MeterInputModalProps {
   initialPeriod?: string;
   onSaved?: (bill: Bill, customer: Customer) => void;
   onSavedAndPay?: (customer: Customer) => void;
+  onDeleted?: (bill: Bill, customer: Customer) => void;
 }
 
 export function MeterInputModal({
@@ -28,8 +30,9 @@ export function MeterInputModal({
   initialPeriod,
   onSaved,
   onSavedAndPay,
+  onDeleted,
 }: MeterInputModalProps) {
-  const { settings, customers, bills, recordMeterReading } = useApp();
+  const { session, settings, customers, bills, payments, recordMeterReading, deleteBill } = useApp();
 
   const liveCustomer = useMemo(
     () =>
@@ -43,12 +46,15 @@ export function MeterInputModal({
   const [currMeterInput, setCurrMeterInput] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Sinkronkan periode awal setiap kali modal baru dibuka untuk pelanggan
   useEffect(() => {
     if (open) {
       setPeriod(initialPeriod || getCurrentPeriod());
+      setConfirmDeleteOpen(false);
       setErrorMsg('');
     }
   }, [open, initialPeriod, liveCustomer?.customerCode]);
@@ -59,6 +65,25 @@ export function MeterInputModal({
       (b) => b.customerCode === liveCustomer.customerCode && b.period === period
     );
   }, [bills, liveCustomer, period]);
+
+  const canCancelBill = session ? canDeleteBill(session.role) : false;
+
+  const hasRelatedPayments = useMemo(
+    () => (existingBill ? payments.some((p) => p.billId === existingBill.billId) : false),
+    [existingBill, payments]
+  );
+
+  const newerBill = useMemo(() => {
+    if (!existingBill || !liveCustomer) return undefined;
+    return bills
+      .filter(
+        (b) =>
+          b.customerCode === liveCustomer.customerCode &&
+          b.period !== OPENING_ARREARS_PERIOD &&
+          b.period > existingBill.period
+      )
+      .sort((a, b) => b.period.localeCompare(a.period))[0];
+  }, [bills, existingBill, liveCustomer]);
 
   const prevMeter = useMemo(() => {
     if (!liveCustomer) return 0;
@@ -89,6 +114,7 @@ export function MeterInputModal({
       setCurrMeterInput('');
       setNotes('');
     }
+    setConfirmDeleteOpen(false);
     setErrorMsg('');
   }, [open, liveCustomer?.customerCode, period, existingBill?.billId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -135,6 +161,22 @@ export function MeterInputModal({
       setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pencatatan meteran.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteBill = async () => {
+    if (!existingBill || !liveCustomer) return;
+    setErrorMsg('');
+    setDeleting(true);
+    try {
+      await deleteBill(existingBill.billId);
+      setConfirmDeleteOpen(false);
+      onDeleted?.(existingBill, liveCustomer);
+      onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal membatalkan tagihan.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -348,7 +390,7 @@ export function MeterInputModal({
           >
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || deleting}
               className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
             >
               {saving
@@ -361,7 +403,7 @@ export function MeterInputModal({
             {onSavedAndPay && (!isFreeMonth || liveCustomer.totalArrears > 0) && (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || deleting}
                 onClick={() => void handleSave(true)}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
               >
@@ -370,6 +412,74 @@ export function MeterInputModal({
               </button>
             )}
           </div>
+
+          {/* Batalkan / Hapus Tagihan (Khusus Super Admin & Bendahara pada Mode Edit) */}
+          {existingBill && canCancelBill && (
+            <div className="border-t border-slate-200 pt-3">
+              {existingBill.paidAmount > 0 || hasRelatedPayments ? (
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                  Tagihan {formatPeriod(period)} sudah memiliki catatan pembayaran (
+                  <strong>{formatRupiah(existingBill.paidAmount)}</strong>) sehingga tidak dapat
+                  dibatalkan.
+                </p>
+              ) : newerBill ? (
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                  Tagihan {formatPeriod(period)} tidak dapat dibatalkan karena sudah ada pencatatan
+                  bulan yang lebih baru (<strong>{formatPeriod(newerBill.period)}</strong>). Hapus
+                  dari bulan terbaru terlebih dahulu.
+                </p>
+              ) : !confirmDeleteOpen ? (
+                <button
+                  type="button"
+                  disabled={saving || deleting}
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Batalkan / Hapus Tagihan {formatPeriod(period)}
+                </button>
+              ) : (
+                <div className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3.5">
+                  <div className="flex items-start gap-2 text-xs text-red-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                    <div>
+                      <p className="font-extrabold">
+                        Batalkan &amp; hapus tagihan {formatPeriod(period)}?
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-red-800/90">
+                        Data tagihan akan dihapus permanen dan meteran terakhir pelanggan otomatis
+                        dikembalikan ke <strong>{formatNumber(prevMeter)} m³</strong> beserta
+                        penyesuaian total tunggakan.
+                        {existingBill.isFreeFirstMonth
+                          ? ' Hak promo Gratis 1 Bulan Pertama juga akan dikembalikan.'
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteBill()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:opacity-60"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {deleting ? 'Menghapus...' : 'Ya, Hapus Tagihan'}
+                    </button>
+                    <button
+                      type="button"
+                      autoFocus
+                      disabled={deleting}
+                      onClick={() => setConfirmDeleteOpen(false)}
+                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </form>
       )}
     </ModalDialog>

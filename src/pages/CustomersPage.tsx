@@ -1014,6 +1014,11 @@ export function CustomersPage() {
           setMeterCustomer(null);
           setPayCustomer(cust);
         }}
+        onDeleted={(deletedBill, cust) => {
+          setActionToast(
+            `Tagihan ${cust.name} (${formatPeriod(deletedBill.period)}) dibatalkan. Meteran & tunggakan pelanggan sudah dirapikan otomatis.`
+          );
+        }}
       />
 
       <PaymentModal

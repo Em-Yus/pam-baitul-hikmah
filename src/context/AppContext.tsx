@@ -173,6 +173,7 @@ interface AppContextValue {
   saveCustomer: (input: SaveCustomerInput, isEdit?: boolean) => Promise<Customer>;
   deleteCustomer: (customerCode: string) => Promise<void>;
   recordMeterReading: (input: RecordMeterInput) => Promise<Bill>;
+  deleteBill: (billId: string) => Promise<void>;
   recordPayment: (input: RecordPaymentInput) => Promise<Payment[]>;
   verifyDeposits: (paymentIds: string[]) => Promise<void>;
   updateSettings: (updates: Partial<AppSettings>) => Promise<void>;
@@ -1094,6 +1095,96 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [bills, customers, mode, mutateDemoDb, pushInternalNotification, session, settings]
   );
 
+  // --- DELETE / BATALKAN TAGIHAN BELUM DIBAYAR (OTOMATIS RAPIKAN CUSTOMERS) ---
+  const deleteBill = useCallback(
+    async (billId: string): Promise<void> => {
+      if (!session || (session.role !== 'super_admin' && session.role !== 'bendahara')) {
+        throw new Error('Hanya Super Admin atau Bendahara Musholla yang dapat membatalkan tagihan.');
+      }
+
+      const currentCustomers = mode === 'demo' ? loadDemoDb().customers : customers;
+      const currentBills = mode === 'demo' ? loadDemoDb().bills : bills;
+      const currentPayments = mode === 'demo' ? loadDemoDb().payments : payments;
+
+      const bill = currentBills.find((b) => b.billId === billId);
+      if (!bill) throw new Error('Data tagihan tidak ditemukan.');
+      if (bill.period === OPENING_ARREARS_PERIOD) {
+        throw new Error('Tunggakan awal diubah menjadi 0 melalui menu Edit Data Pelanggan.');
+      }
+
+      const hasRelatedPayments = currentPayments.some((p) => p.billId === billId);
+      if (bill.paidAmount > 0 || hasRelatedPayments) {
+        throw new Error(
+          'Tagihan ini sudah memiliki catatan pembayaran sehingga tidak dapat dibatalkan.'
+        );
+      }
+
+      const newerBills = currentBills
+        .filter(
+          (b) =>
+            b.customerCode === bill.customerCode &&
+            b.period !== OPENING_ARREARS_PERIOD &&
+            b.period > bill.period
+        )
+        .sort((a, b) => b.period.localeCompare(a.period));
+      if (newerBills.length > 0) {
+        throw new Error(
+          `Tidak dapat menghapus tagihan ${formatPeriod(bill.period)} karena sudah ada pencatatan bulan yang lebih baru (${formatPeriod(newerBills[0].period)}). Hapus dari bulan terbaru terlebih dahulu.`
+        );
+      }
+
+      const customer = currentCustomers.find((c) => c.customerCode === bill.customerCode);
+      const remainingBills = currentBills.filter((b) => b.billId !== billId);
+      const latestRemainingMonthly = remainingBills
+        .filter(
+          (b) => b.customerCode === bill.customerCode && b.period !== OPENING_ARREARS_PERIOD
+        )
+        .sort((a, b) => b.period.localeCompare(a.period))[0];
+
+      const now = new Date().toISOString();
+      const updatedCustomer: Customer | null = customer
+        ? {
+            ...customer,
+            lastMeter: latestRemainingMonthly
+              ? latestRemainingMonthly.currMeter
+              : customer.initialMeter,
+            lastPeriod: latestRemainingMonthly ? latestRemainingMonthly.period : '',
+            totalArrears: computeCustomerArrears(customer.customerCode, remainingBills),
+            freeFirstMonthPeriod:
+              customer.freeFirstMonthPeriod === bill.period
+                ? ''
+                : customer.freeFirstMonthPeriod || '',
+            updatedAt: now,
+          }
+        : null;
+
+      if (mode === 'demo') {
+        mutateDemoDb((prev) => ({
+          ...prev,
+          bills: remainingBills,
+          customers: updatedCustomer
+            ? prev.customers.map((c) =>
+                c.customerCode === updatedCustomer.customerCode ? updatedCustomer : c
+              )
+            : prev.customers,
+        }));
+        return;
+      }
+
+      if (!db) throw new Error('Database belum terkonfigurasi.');
+
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'bills', billId));
+      if (updatedCustomer) {
+        batch.set(doc(db, 'customers', updatedCustomer.customerCode), updatedCustomer, {
+          merge: true,
+        });
+      }
+      await batch.commit();
+    },
+    [bills, customers, mode, mutateDemoDb, payments, session]
+  );
+
   // --- RECORD PAYMENT (LUNAS / CICIL / LUNASI TUNGGAKAN OTOMATIS) ---
   const recordPayment = useCallback(
     async (input: RecordPaymentInput): Promise<Payment[]> => {
@@ -1779,6 +1870,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     saveCustomer,
     deleteCustomer,
     recordMeterReading,
+    deleteBill,
     recordPayment,
     verifyDeposits,
     updateSettings,
