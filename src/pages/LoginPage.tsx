@@ -66,44 +66,42 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-br from-emerald-50 via-brand-bg to-amber-50/70 px-4 py-8">
-      <div className="w-full max-w-md space-y-5">
-        {/* Brand Header */}
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-[var(--space-md)] py-[var(--space-xl)]">
+      <div className="w-full max-w-[420px] space-y-[var(--space-lg)]">
+        {/* Brand Header — Single Focal Point */}
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-18 w-18 items-center justify-center rounded-2xl bg-white p-1.5 shadow-md ring-2 ring-amber-300/80">
+          <div className="mx-auto mb-[var(--space-md)] flex h-[68px] w-[68px] items-center justify-center rounded-[var(--phi-radius-lg)] border border-[var(--border-subtle)] bg-surface p-[10px] shadow-xs">
             <img src="/logo.svg" alt="Logo PAM Air Satelit Baitul Hikmah" className="h-full w-full" />
           </div>
-          <p className="text-xs font-extrabold tracking-[0.18em] text-amber-700">
-            {settings.orgName}
-          </p>
-          <h1 className="mt-0.5 text-2xl font-extrabold text-emerald-950">{settings.subOrgName}</h1>
-          <p className="mt-0.5 text-xs font-medium text-slate-600">{settings.address}</p>
+          <p className="phi-overline text-accent">{settings.orgName}</p>
+          <h1 className="phi-h1 mt-[var(--space-2xs)]">{settings.subOrgName}</h1>
+          <p className="phi-meta mt-[var(--space-2xs)]">{settings.address}</p>
         </div>
 
-        {/* Main Card */}
-        <div className="overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-xl shadow-emerald-900/5">
-          {/* Primary CTA: Scan QR Code Kartu untuk SEMUA Role */}
-          <div className="border-b border-emerald-100 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 p-4 text-white">
+        {/* Main Card — Tonal Elevation #FFFFFF */}
+        <div className="surface-hero overflow-hidden bg-surface shadow-[0_10px_26px_rgba(15,23,42,0.06)]">
+          {/* Primary Action Area: Scan QR Kartu */}
+          <div className="border-b border-[var(--border-subtle)] bg-accent p-[var(--space-lg)] text-accent-contrast">
             <button
               type="button"
               onClick={() => setQrOpen(true)}
-              className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-amber-300 bg-white px-4 py-3.5 text-sm font-extrabold text-emerald-950 shadow-md transition hover:bg-amber-50 active:scale-[0.99]"
+              className="flex min-h-[54px] w-full items-center justify-center gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-gold-border bg-surface px-[var(--space-lg)] py-[var(--space-md)] text-[16px] font-bold text-ink shadow-xs transition hover:bg-gold-bg active:scale-[0.99]"
             >
-              <QrCode className="h-5 w-5 text-emerald-700" />
+              <QrCode className="h-5 w-5 text-accent" />
               Login Cepat via Scan QR Kartu
             </button>
-            <p className="mt-2 text-center text-[11px] font-medium text-emerald-50">
-              Berlaku untuk <strong>Pelanggan</strong> (Kartu Air) &amp;{' '}
-              <strong>Pengurus</strong> (Kartu ID Staf)
+            <p className="mt-[var(--space-sm)] text-center text-[13px] leading-[21px] text-teal-50">
+              Berlaku untuk <strong className="text-white">Pelanggan</strong> (Kartu Air) &amp;{' '}
+              <strong className="text-white">Pengurus</strong> (Kartu ID Staf)
             </p>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-[var(--space-lg)]">
             {/* Switch Tab Pelanggan vs Staf */}
             <div
               role="tablist"
               aria-label="Jenis login"
-              className="mb-5 grid grid-cols-2 rounded-xl bg-emerald-50 p-1"
+              className="mb-[var(--space-lg)] flex border-b border-[var(--border-subtle)]"
             >
               <button
                 type="button"
@@ -114,14 +112,10 @@ export function LoginPage() {
                   setErrorMsg('');
                   clearForcedLogoutReason();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                  tab === 'pelanggan'
-                    ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-emerald-200'
-                    : 'text-slate-600 hover:text-emerald-800'
-                }`}
+                className="relative flex min-h-[42px] flex-1 items-center justify-center gap-[var(--space-xs)] px-[var(--space-sm)] py-[var(--space-sm)] text-[13px] font-semibold text-ink-secondary transition hover:text-ink aria-selected:text-accent aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-accent aria-selected:after:content-['']"
               >
                 <UserCheck className="h-4 w-4" />
-                Pelanggan (ID Saja)
+                Pelanggan
               </button>
               <button
                 type="button"
@@ -132,11 +126,7 @@ export function LoginPage() {
                   setErrorMsg('');
                   clearForcedLogoutReason();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                  tab === 'staf'
-                    ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-emerald-200'
-                    : 'text-slate-600 hover:text-emerald-800'
-                }`}
+                className="relative flex min-h-[42px] flex-1 items-center justify-center gap-[var(--space-xs)] px-[var(--space-sm)] py-[var(--space-sm)] text-[13px] font-semibold text-ink-secondary transition hover:text-ink aria-selected:text-accent aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-accent aria-selected:after:content-['']"
               >
                 <ShieldCheck className="h-4 w-4" />
                 Pengurus / Staf
@@ -146,23 +136,23 @@ export function LoginPage() {
             {(errorMsg || forcedLogoutReason) && (
               <div
                 role="alert"
-                className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"
+                className="mb-[var(--space-md)] flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] font-medium text-red-800"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <AlertCircle className="mt-[2px] h-4 w-4 shrink-0 text-red-600" />
                 <span>{errorMsg || forcedLogoutReason}</span>
               </div>
             )}
 
             {tab === 'pelanggan' ? (
-              <form onSubmit={(e) => void handleCustomerSubmit(e)} className="space-y-4">
+              <form onSubmit={(e) => void handleCustomerSubmit(e)} className="space-y-[var(--space-md)]">
                 <div>
                   <label
                     htmlFor="customer-code-input"
-                    className="block text-xs font-bold text-slate-700"
+                    className="block text-[13px] font-semibold text-ink"
                   >
                     ID / Nomor Pelanggan
                   </label>
-                  <p id="customer-code-hint" className="mt-0.5 mb-1.5 text-[11px] text-slate-500">
+                  <p id="customer-code-hint" className="phi-meta mt-[2px] mb-[var(--space-xs)]">
                     Masukkan kode yang tertera di Kartu Pelanggan Anda (contoh: BH-001).
                   </p>
                   <input
@@ -177,29 +167,25 @@ export function LoginPage() {
                     placeholder="Contoh: BH-001"
                     value={customerCode}
                     onChange={(e) => setCustomerCode(e.target.value.toUpperCase())}
-                    className="field-input w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-bold tracking-wider text-emerald-950 uppercase outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                    className="phi-input field-input font-bold tracking-wider uppercase"
                   />
-                  <span className="field-error mt-1 items-center gap-1 text-xs text-red-600">
+                  <span className="field-error mt-[var(--space-xs)] items-center gap-[4px] text-[13px] text-red-600">
                     Masukkan ID Pelanggan yang valid.
                   </span>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
-                >
+                <button type="submit" disabled={loading} className="btn-phi-primary w-full">
                   <LogIn className="h-4 w-4" />
                   {loading ? 'Memeriksa ID...' : 'Lihat Tagihan & Kartu Saya'}
                 </button>
               </form>
             ) : (
-              <form onSubmit={(e) => void handleStaffSubmit(e)} className="space-y-4">
+              <form onSubmit={(e) => void handleStaffSubmit(e)} className="space-y-[var(--space-md)]">
                 <div>
-                  <label htmlFor="staff-email" className="block text-xs font-bold text-slate-700">
+                  <label htmlFor="staff-email" className="block text-[13px] font-semibold text-ink">
                     Email Pengurus
                   </label>
-                  <p id="staff-email-hint" className="mt-0.5 mb-1.5 text-[11px] text-slate-500">
+                  <p id="staff-email-hint" className="phi-meta mt-[2px] mb-[var(--space-xs)]">
                     Untuk Super Admin, Bendahara Musholla, atau Penagih Bayaran.
                   </p>
                   <input
@@ -214,21 +200,21 @@ export function LoginPage() {
                     placeholder="nama@baitulhikmah.id"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="field-input w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                    className="phi-input field-input"
                   />
-                  <span className="field-error mt-1 items-center gap-1 text-xs text-red-600">
-                    Masukkan alamat email yang valid (contoh: nama@baitulhikmah.id).
+                  <span className="field-error mt-[var(--space-xs)] items-center gap-[4px] text-[13px] text-red-600">
+                    Masukkan alamat email yang valid.
                   </span>
                 </div>
 
                 <div>
                   <label
                     htmlFor="staff-password"
-                    className="block text-xs font-bold text-slate-700"
+                    className="block text-[13px] font-semibold text-ink"
                   >
                     Password
                   </label>
-                  <div className="relative mt-1">
+                  <div className="relative mt-[var(--space-xs)]">
                     <input
                       id="staff-password"
                       name="password"
@@ -239,45 +225,41 @@ export function LoginPage() {
                       placeholder="Masukkan password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="field-input w-full rounded-xl border border-slate-300 bg-white py-3 pr-11 pl-4 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                      className="phi-input field-input !pr-[42px]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                      className="absolute top-1/2 right-[6px] inline-flex h-[34px] w-[34px] -translate-y-1/2 items-center justify-center rounded-[var(--phi-radius-sm)] text-ink-secondary hover:bg-subtle hover:text-ink"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
-                >
+                <button type="submit" disabled={loading} className="btn-phi-primary w-full">
                   <LogIn className="h-4 w-4" />
                   {loading ? 'Masuk...' : 'Masuk sebagai Pengurus'}
                 </button>
               </form>
             )}
 
-            {/* Quick Login Uji Coba Khusus Mode Demo Lokal */}
+            {/* Quick Login Mode Demo Lokal */}
             {mode === 'demo' && (
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-amber-950">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+              <div className="mt-[var(--space-lg)] rounded-[var(--phi-radius-md)] border border-gold-border bg-gold-bg p-[var(--space-md)]">
+                <p className="mb-[var(--space-sm)] flex items-center gap-[var(--space-xs)] text-[13px] font-semibold text-gold-strong">
+                  <Sparkles className="h-4 w-4 text-gold" />
                   Mode Demo Aktif — Coba Cepat Semua Role:
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-[var(--space-sm)]">
                   <button
                     type="button"
                     onClick={() => void loginStaffWithEmail('admin@baitulhikmah.id', 'admin123')}
-                    className="rounded-xl border border-amber-300 bg-white px-2.5 py-2 text-left text-xs font-bold text-amber-950 transition hover:bg-amber-100"
+                    className="rounded-[var(--phi-radius-md)] border border-gold-border bg-surface px-[10px] py-[10px] text-left text-[13px] font-semibold text-ink transition hover:bg-canvas"
                   >
                     Super Admin
-                    <span className="block text-[10px] font-normal text-slate-500">
+                    <span className="block text-[11px] font-normal text-ink-muted">
                       Ust. Ahmad Fauzi
                     </span>
                   </button>
@@ -286,10 +268,10 @@ export function LoginPage() {
                     onClick={() =>
                       void loginStaffWithEmail('bendahara@baitulhikmah.id', 'bendahara123')
                     }
-                    className="rounded-xl border border-emerald-300 bg-white px-2.5 py-2 text-left text-xs font-bold text-emerald-950 transition hover:bg-emerald-50"
+                    className="rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-surface px-[10px] py-[10px] text-left text-[13px] font-semibold text-ink transition hover:bg-canvas"
                   >
-                    Bendahara Musholla
-                    <span className="block text-[10px] font-normal text-slate-500">
+                    Bendahara
+                    <span className="block text-[11px] font-normal text-ink-muted">
                       H. Dedi Mulyana
                     </span>
                   </button>
@@ -298,20 +280,20 @@ export function LoginPage() {
                     onClick={() =>
                       void loginStaffWithEmail('penagih@baitulhikmah.id', 'penagih123')
                     }
-                    className="rounded-xl border border-teal-300 bg-white px-2.5 py-2 text-left text-xs font-bold text-teal-950 transition hover:bg-teal-50"
+                    className="rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-surface px-[10px] py-[10px] text-left text-[13px] font-semibold text-ink transition hover:bg-canvas"
                   >
                     Penagih Bayaran
-                    <span className="block text-[10px] font-normal text-slate-500">
+                    <span className="block text-[11px] font-normal text-ink-muted">
                       Kang Yosep
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void loginCustomerByCode('BH-001')}
-                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-left text-xs font-bold text-slate-900 transition hover:bg-slate-50"
+                    className="rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-surface px-[10px] py-[10px] text-left text-[13px] font-semibold text-ink transition hover:bg-canvas"
                   >
                     Pelanggan (BH-001)
-                    <span className="block text-[10px] font-normal text-slate-500">
+                    <span className="block text-[11px] font-normal text-ink-muted">
                       Ibu Awi bpk. Darkim
                     </span>
                   </button>

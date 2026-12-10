@@ -55,23 +55,23 @@ export function ReportsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-[var(--space-lg)]">
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-md)]">
         <div>
-          <h1 className="text-xl font-extrabold text-emerald-950">Laporan &amp; Export Excel</h1>
-          <p className="text-xs text-slate-600">
-            Format Excel (`.xlsx`) otomatis menyertakan 3 Sheet: <strong>TABEL TAGIHAN</strong>{' '}
-            (format matriks spreadsheet lama), <strong>REKAP PEMBAYARAN</strong>, dan{' '}
-            <strong>DAFTAR TUNGGAKAN</strong>.
+          <h1 className="phi-h1">Laporan &amp; Export Excel</h1>
+          <p className="phi-meta mt-[var(--space-2xs)]">
+            Format Excel (.xlsx) menyertakan 3 Sheet: <strong className="text-ink">TABEL TAGIHAN</strong>,{' '}
+            <strong className="text-ink">REKAP PEMBAYARAN</strong>, dan{' '}
+            <strong className="text-ink">DAFTAR TUNGGAKAN</strong>.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-[var(--space-sm)]">
           <select
             aria-label="Pilih tahun laporan"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="rounded-xl border border-emerald-300 bg-white px-3 py-2.5 text-sm font-bold text-emerald-950"
+            className="phi-input !w-auto font-semibold"
           >
             {[2024, 2025, 2026, 2027, 2028].map((y) => (
               <option key={y} value={y}>
@@ -80,11 +80,7 @@ export function ReportsPage() {
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
-          >
+          <button type="button" onClick={handleExportExcel} className="btn-phi-primary">
             <Download className="h-4 w-4" />
             Export Excel {year} (.xlsx)
           </button>
@@ -92,37 +88,38 @@ export function ReportsPage() {
       </div>
 
       {/* Ringkasan Tahunan */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <p className="text-xs font-semibold text-slate-500">Total Pemakaian {year}</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-950 tabular-nums">
-            {formatNumber(grandTotals.usage)} m³
+      <div className="grid grid-cols-2 gap-[var(--space-md)] lg:grid-cols-4 lg:gap-[var(--space-lg)]">
+        <div className="surface-card p-[var(--space-md)] sm:p-[var(--space-lg)]">
+          <p className="phi-overline text-ink-secondary">Total Pemakaian {year}</p>
+          <p className="phi-kpi-value mt-[var(--space-sm)] text-ink">
+            {formatNumber(grandTotals.usage)}{' '}
+            <span className="text-[13px] font-semibold text-ink-secondary">m³</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <p className="text-xs font-semibold text-slate-500">Total Tagihan Terbit</p>
-          <p className="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">
+        <div className="surface-card p-[var(--space-md)] sm:p-[var(--space-lg)]">
+          <p className="phi-overline text-ink-secondary">Total Tagihan Terbit</p>
+          <p className="mt-[var(--space-sm)] text-[20px] leading-[26px] font-bold text-ink tabular-nums sm:text-[26px] sm:leading-[34px]">
             {formatRupiah(grandTotals.totalBill)}
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <p className="text-xs font-semibold text-slate-500">Total Terbayar</p>
-          <p className="mt-1 text-xl font-extrabold text-emerald-700 tabular-nums">
+        <div className="surface-card p-[var(--space-md)] sm:p-[var(--space-lg)]">
+          <p className="phi-overline text-ink-secondary">Total Terbayar</p>
+          <p className="mt-[var(--space-sm)] text-[20px] leading-[26px] font-bold text-accent tabular-nums sm:text-[26px] sm:leading-[34px]">
             {formatRupiah(grandTotals.totalPaid)}
           </p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-white p-4">
-          <p className="text-xs font-semibold text-slate-500">Sisa Piutang {year}</p>
-          <p className="mt-1 text-xl font-extrabold text-amber-800 tabular-nums">
+        <div className="surface-card border-gold-border p-[var(--space-md)] sm:p-[var(--space-lg)]">
+          <p className="phi-overline text-gold-strong">Sisa Piutang {year}</p>
+          <p className="mt-[var(--space-sm)] text-[20px] leading-[26px] font-bold text-gold-strong tabular-nums sm:text-[26px] sm:leading-[34px]">
             {formatRupiah(grandTotals.remaining)}
           </p>
         </div>
       </div>
 
       {/* Rekap Bulanan */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-emerald-950">
-          <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+      <section className="surface-card-padded">
+        <h2 className="phi-h2 mb-[var(--space-md)] flex items-center gap-[var(--space-xs)]">
+          <FileSpreadsheet className="h-4 w-4 text-accent" />
           Rekapitulasi Bulanan Tahun {year}
         </h2>
         <div
@@ -131,53 +128,70 @@ export function ReportsPage() {
           aria-labelledby="monthly-summary-caption"
           className="table-wrapper"
         >
-          <table className="responsive-data-table stack-on-narrow text-xs">
+          <table className="responsive-data-table stack-on-narrow text-[13px]">
             <caption id="monthly-summary-caption" className="visually-hidden">
               Rekapitulasi pemakaian air, tagihan, dan pembayaran per bulan tahun {year}
             </caption>
             <thead>
-              <tr className="bg-emerald-50 text-left font-bold text-emerald-950">
-                <th className="px-3 py-2.5">Bulan</th>
-                <th className="px-3 py-2.5 text-right">Rumah Tercatat</th>
-                <th className="px-3 py-2.5 text-right">Total Pemakaian</th>
-                <th className="px-3 py-2.5 text-right">Total Tagihan</th>
-                <th className="px-3 py-2.5 text-right">Terbayar</th>
-                <th className="px-3 py-2.5 text-right">Sisa Tunggakan</th>
+              <tr className="bg-subtle text-left text-[13px] font-semibold text-ink">
+                <th className="px-[var(--space-md)] py-[var(--space-sm)]">Bulan</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                  Rumah Tercatat
+                </th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                  Total Pemakaian
+                </th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                  Total Tagihan
+                </th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">Terbayar</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                  Sisa Tunggakan
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {monthlySummary.map((row) => (
-                <tr key={row.month} className="hover:bg-emerald-50/30">
-                  <th scope="row" className="bg-white px-3 py-2.5 text-left font-bold text-slate-900">
+                <tr key={row.month} className="hover:bg-canvas">
+                  <th
+                    scope="row"
+                    className="bg-surface px-[var(--space-md)] py-[var(--space-sm)] text-left font-semibold text-ink"
+                  >
                     {row.name} {year}
                   </th>
-                  <td data-label="Rumah Tercatat" className="px-3 py-2.5 text-right tabular-nums">
+                  <td
+                    data-label="Rumah Tercatat"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-right tabular-nums"
+                  >
                     {row.houses}
                     {row.freeCount > 0 && (
-                      <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                      <span className="phi-overline ml-[6px] rounded-[var(--phi-radius-sm)] bg-accent-soft px-[6px] py-[2px] text-accent">
                         {row.freeCount} gratis
                       </span>
                     )}
                   </td>
-                  <td data-label="Pemakaian" className="px-3 py-2.5 text-right tabular-nums">
+                  <td
+                    data-label="Pemakaian"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-right tabular-nums"
+                  >
                     {formatNumber(row.usage)} m³
                   </td>
                   <td
                     data-label="Tagihan"
-                    className="px-3 py-2.5 text-right font-semibold tabular-nums"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-right font-semibold tabular-nums"
                   >
                     {formatRupiah(row.totalBill)}
                   </td>
                   <td
                     data-label="Terbayar"
-                    className="px-3 py-2.5 text-right font-bold text-emerald-700 tabular-nums"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-right font-bold text-accent tabular-nums"
                   >
                     {formatRupiah(row.totalPaid)}
                   </td>
                   <td
                     data-label="Sisa"
-                    className={`px-3 py-2.5 text-right font-bold tabular-nums ${
-                      row.remaining > 0 ? 'text-amber-700' : 'text-slate-400'
+                    className={`px-[var(--space-md)] py-[var(--space-sm)] text-right font-bold tabular-nums ${
+                      row.remaining > 0 ? 'text-gold-strong' : 'text-ink-muted'
                     }`}
                   >
                     {formatRupiah(row.remaining)}
@@ -189,29 +203,27 @@ export function ReportsPage() {
         </div>
       </section>
 
-      {/* Cetak Massal Kartu Pelanggan */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs">
-        <h2 className="mb-3 text-sm font-extrabold text-emerald-950">
+      {/* Cetak Kartu Pelanggan Tahunan */}
+      <section className="surface-card-padded">
+        <h2 className="phi-h2 mb-[var(--space-md)]">
           Cetak Kartu Pelanggan Tahunan ({customers.length} Pelanggan)
         </h2>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-[var(--space-sm)] sm:grid-cols-2 lg:grid-cols-3">
           {customers.map((c) => (
             <div
               key={c.customerCode}
-              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-3"
+              className="flex items-center justify-between gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-canvas p-[var(--space-md)]"
             >
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-emerald-950">
+                <p className="truncate text-[13px] font-bold text-ink">
                   {c.customerCode} — {c.name}
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  Tunggakan: {formatRupiah(c.totalArrears)}
-                </p>
+                <p className="phi-meta">Tunggakan: {formatRupiah(c.totalArrears)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCardCustomer(c)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                className="btn-phi-gold !min-h-[36px] shrink-0 !py-[6px]"
               >
                 <QrCode className="h-3.5 w-3.5" />
                 Kartu

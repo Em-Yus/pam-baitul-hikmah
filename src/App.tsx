@@ -17,9 +17,9 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-brand-bg p-6">
-        <img src="/logo.svg" alt="Logo" className="mb-3 h-16 w-16 animate-pulse" />
-        <p className="text-sm font-bold text-emerald-900">Memuat PAM Air Satelit Baitul Hikmah...</p>
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-[var(--space-lg)]">
+        <img src="/logo.svg" alt="Logo" className="mb-[var(--space-md)] h-[68px] w-[68px] animate-pulse" />
+        <p className="phi-meta font-semibold text-accent">Memuat PAM Air Satelit Baitul Hikmah...</p>
       </div>
     );
   }

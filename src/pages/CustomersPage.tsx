@@ -84,7 +84,6 @@ export function CustomersPage() {
     return `BH-${String(maxNum + 1).padStart(3, '0')}`;
   }, [customers]);
 
-  // Dukung pintasan query param (contoh: /customers?filter=unrecorded atau ?customer=BH-001&action=pay)
   useEffect(() => {
     const paramFilter = searchParams.get('filter');
     const paramCustomer = searchParams.get('customer');
@@ -262,41 +261,34 @@ export function CustomersPage() {
     : undefined;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-[var(--space-lg)]">
+      {/* Header Halaman */}
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-md)]">
         <div>
-          <h1 className="text-xl font-extrabold text-emerald-950">Data Pelanggan</h1>
-          <p className="text-xs text-slate-600">
+          <h1 className="phi-h1">Data Pelanggan</h1>
+          <p className="phi-meta mt-[var(--space-2xs)]">
             Total {customers.length} pelanggan • Progres {formatPeriod(meterPeriod)}:{' '}
-            <strong className="text-emerald-800">
+            <strong className="text-accent">
               {counts.recorded} / {counts.active} rumah
             </strong>{' '}
             sudah dicatat.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-[var(--space-sm)]">
           <input
             type="month"
             aria-label="Pilih bulan pencatatan kibik"
             value={meterPeriod}
             onChange={(e) => setMeterPeriod(e.target.value)}
-            className="rounded-xl border border-emerald-300 bg-white px-2.5 py-2 text-xs font-bold text-emerald-950 shadow-xs"
+            className="phi-input !w-auto !text-[13px] font-semibold"
           />
-          <button
-            type="button"
-            onClick={() => setQrOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
-          >
+          <button type="button" onClick={() => setQrOpen(true)} className="btn-phi-gold">
             <QrCode className="h-4 w-4" />
             Scan QR
           </button>
           {canEdit && (
-            <button
-              type="button"
-              onClick={openAdd}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
-            >
+            <button type="button" onClick={openAdd} className="btn-phi-primary">
               <Plus className="h-4 w-4" />
               Tambah Pelanggan
             </button>
@@ -307,17 +299,17 @@ export function CustomersPage() {
       {actionToast && (
         <div
           role="status"
-          className="flex items-start justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-xs"
+          className="flex items-start justify-between gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-ink"
         >
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <div className="flex items-start gap-[var(--space-sm)]">
+            <CheckCircle2 className="mt-[2px] h-4 w-4 shrink-0 text-accent" />
             <span>{actionToast}</span>
           </div>
           <button
             type="button"
             onClick={() => setActionToast('')}
             aria-label="Tutup pemberitahuan"
-            className="rounded-lg p-0.5 text-emerald-700 hover:bg-emerald-100"
+            className="rounded-[var(--phi-radius-sm)] p-[4px] text-accent hover:bg-teal-100"
           >
             <X className="h-4 w-4" />
           </button>
@@ -325,21 +317,21 @@ export function CustomersPage() {
       )}
 
       {/* Pencarian & Filter */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center">
+      <div className="surface-card flex flex-col gap-[var(--space-md)] p-[var(--space-md)] sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4.5 w-4.5 -translate-y-1/2 text-emerald-600" />
+          <Search className="pointer-events-none absolute top-1/2 left-[14px] h-4 w-4 -translate-y-1/2 text-accent" />
           <input
             type="search"
             enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari nama, ID (BH-001), alamat, atau no. HP..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-10 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            className="phi-input !bg-canvas !pl-[40px]"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-sm)]">
+          <div className="flex flex-wrap gap-[var(--space-xs)]">
             {(
               [
                 { id: 'all', label: `Semua (${counts.all})` },
@@ -352,10 +344,10 @@ export function CustomersPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setFilter(item.id)}
-                className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
+                className={`btn-phi-chip ${
                   filter === item.id
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50'
+                    ? 'bg-accent text-accent-contrast'
+                    : 'border border-[var(--border-subtle)] bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
                 }`}
               >
                 {item.label}
@@ -363,19 +355,19 @@ export function CustomersPage() {
             ))}
           </div>
 
-          {/* Toggle Kartu / Tabel khusus layar tablet & desktop */}
+          {/* Toggle Kartu / Tabel khusus tablet & desktop */}
           <div
             role="group"
             aria-label="Mode tampilan daftar pelanggan"
-            className="hidden items-center rounded-xl border border-emerald-200 bg-emerald-50/70 p-0.5 md:inline-flex"
+            className="hidden items-center rounded-full border border-[var(--border-subtle)] bg-subtle p-[4px] md:inline-flex"
           >
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-[4px] rounded-full px-[10px] py-[6px] text-[13px] font-semibold transition ${
                 viewMode === 'cards'
-                  ? 'bg-white text-emerald-900 shadow-xs'
-                  : 'text-slate-600 hover:text-emerald-900'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -384,10 +376,10 @@ export function CustomersPage() {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-[4px] rounded-full px-[10px] py-[6px] text-[13px] font-semibold transition ${
                 viewMode === 'table'
-                  ? 'bg-white text-emerald-900 shadow-xs'
-                  : 'text-slate-600 hover:text-emerald-900'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               <Table2 className="h-3.5 w-3.5" />
@@ -399,12 +391,12 @@ export function CustomersPage() {
 
       {/* Empty State */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-300 bg-white px-6 py-12 text-center shadow-xs">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-            <Users className="h-6 w-6" />
+        <div className="surface-card flex flex-col items-center justify-center border-dashed px-[var(--space-lg)] py-[var(--space-2xl)] text-center">
+          <span className="mb-[var(--space-md)] flex h-[54px] w-[54px] items-center justify-center rounded-[var(--phi-radius-lg)] bg-accent-soft text-accent">
+            <Users className="h-[26px] w-[26px]" />
           </span>
-          <p className="text-sm font-bold text-emerald-950">Data pelanggan tidak ditemukan</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="phi-h3">Data pelanggan tidak ditemukan</p>
+          <p className="phi-meta mt-[var(--space-2xs)]">
             {query
               ? `Tidak ada pelanggan yang cocok dengan kata kunci "${query}".`
               : 'Belum ada pelanggan pada kategori ini.'}
@@ -412,9 +404,9 @@ export function CustomersPage() {
         </div>
       ) : (
         <>
-          {/* Tampilan Kartu Pelanggan (Selalu tampil di Mobile; pilihan default di Desktop) */}
+          {/* Daftar Kartu Pelanggan — Golden Grid Gap 26px, Tonal Elevation #FFFFFF */}
           <div
-            className={`grid grid-cols-1 gap-3.5 md:grid-cols-2 ${
+            className={`grid grid-cols-1 gap-[var(--space-md)] md:grid-cols-2 lg:gap-[var(--space-lg)] ${
               viewMode === 'table' ? 'md:hidden' : ''
             }`}
           >
@@ -429,61 +421,46 @@ export function CustomersPage() {
               return (
                 <article
                   key={c.customerCode}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:shadow-md ${
-                    hasArrears ? 'border-amber-200/90' : 'border-emerald-200/90'
-                  }`}
+                  className="surface-card flex flex-col justify-between p-[var(--space-md)] transition hover:shadow-[0_6px_18px_rgba(15,23,42,0.06)] sm:p-[var(--space-lg)]"
                 >
-                  {/* Garis Aksen Status di Atas Kartu */}
-                  <div
-                    className={`h-1.5 w-full ${
-                      !c.active
-                        ? 'bg-slate-300'
-                        : hasArrears
-                          ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400'
-                          : 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400'
-                    }`}
-                  />
-
-                  <div className="flex flex-1 flex-col p-4">
-                    {/* Header: ID + Nama + Lencana Status */}
-                    <div className="flex items-start justify-between gap-2.5">
+                  <div>
+                    {/* Header: ID + Nama + Badge Status */}
+                    <div className="flex items-start justify-between gap-[var(--space-sm)]">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-emerald-900">
+                        <div className="flex flex-wrap items-center gap-[var(--space-xs)]">
+                          <span className="phi-overline rounded-[var(--phi-radius-sm)] border border-accent-border bg-accent-soft px-[10px] py-[4px] text-accent">
                             {c.customerCode}
                           </span>
                           {hasPendingFreeMonth && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">
-                              <Gift className="h-3 w-3 text-teal-700" />
+                            <span className="phi-overline inline-flex items-center gap-[4px] rounded-[var(--phi-radius-sm)] border border-accent-border bg-accent-soft px-[10px] py-[4px] text-accent">
+                              <Gift className="h-3 w-3" />
                               Gratis Bln 1
                             </span>
                           )}
                           {!c.active && (
-                            <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                            <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-subtle px-[10px] py-[4px] text-ink-muted">
                               Nonaktif
                             </span>
                           )}
                         </div>
-                        <h2 className="mt-1.5 truncate text-base font-extrabold text-emerald-950">
-                          {c.name}
-                        </h2>
+                        <h2 className="phi-h2 mt-[var(--space-xs)] truncate">{c.name}</h2>
                       </div>
 
                       <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
+                        className={`inline-flex shrink-0 items-center gap-[4px] rounded-full border px-[10px] py-[4px] text-[13px] font-semibold ${
                           hasArrears
-                            ? 'border-amber-300 bg-amber-50 text-amber-900'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                            ? 'border-gold-border bg-gold-bg text-gold-strong'
+                            : 'border-accent-border bg-accent-soft text-accent'
                         }`}
                       >
                         {hasArrears ? (
                           <>
-                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                            <AlertTriangle className="h-3.5 w-3.5 text-gold" />
                             Menunggak
                           </>
                         ) : (
                           <>
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-accent" />
                             Lunas
                           </>
                         )}
@@ -491,27 +468,26 @@ export function CustomersPage() {
                     </div>
 
                     {/* Alamat & Nomor HP */}
-                    <div className="mt-2.5 space-y-1 text-xs text-slate-600">
-                      <p className="flex items-start gap-1.5">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <div className="mt-[var(--space-sm)] space-y-[var(--space-2xs)] text-[13px] text-ink-secondary">
+                      <p className="flex items-start gap-[var(--space-xs)]">
+                        <MapPin className="mt-[2px] h-4 w-4 shrink-0 text-accent" />
                         <span className="line-clamp-1">{c.address || 'Alamat belum diisi'}</span>
                       </p>
-                      <p className="flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <p className="flex items-center gap-[var(--space-xs)]">
+                        <Phone className="h-4 w-4 shrink-0 text-ink-muted" />
                         <span>{c.phone || 'Belum ada nomor HP / WA'}</span>
                       </p>
                     </div>
 
-                    {/* Ringkasan 2 Kolom Sejajar: Kibik Terakhir & Total Tunggakan */}
-                    <div className="mt-3.5 grid grid-cols-2 divide-x divide-emerald-200/70 rounded-xl border border-emerald-100 bg-brand-bg px-3 py-2.5">
-                      <div className="pr-3">
-                        <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
-                          Kibik Terakhir
+                    {/* Ringkasan 2 Kolom: Kibik Terakhir & Total Tunggakan */}
+                    <div className="surface-subtle mt-[var(--space-md)] grid grid-cols-2 divide-x divide-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)]">
+                      <div className="pr-[var(--space-sm)]">
+                        <p className="phi-overline text-ink-muted">Kibik Terakhir</p>
+                        <p className="mt-[2px] text-[16px] font-bold text-ink tabular-nums">
+                          {c.lastMeter}{' '}
+                          <span className="text-[13px] font-medium text-ink-secondary">m³</span>
                         </p>
-                        <p className="mt-0.5 text-sm font-extrabold text-slate-900 tabular-nums">
-                          {c.lastMeter} <span className="text-xs font-semibold text-slate-500">m³</span>
-                        </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="mt-[2px] text-[13px] leading-[18px] text-ink-secondary">
                           {recordedBill
                             ? `✓ ${formatPeriod(meterPeriod)}${recordedBill.isFreeFirstMonth ? ' (Gratis)' : ''}`
                             : c.lastPeriod
@@ -520,37 +496,37 @@ export function CustomersPage() {
                         </p>
                       </div>
 
-                      <div className="pl-3">
-                        <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
-                          Total Tunggakan
-                        </p>
+                      <div className="pl-[var(--space-md)]">
+                        <p className="phi-overline text-ink-muted">Total Tunggakan</p>
                         <p
-                          className={`mt-0.5 text-sm font-extrabold tabular-nums ${
-                            hasArrears ? 'text-amber-800' : 'text-emerald-700'
+                          className={`mt-[2px] text-[16px] font-bold tabular-nums ${
+                            hasArrears ? 'text-gold-strong' : 'text-accent'
                           }`}
                         >
                           {hasArrears ? formatRupiah(c.totalArrears) : 'Rp 0'}
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="mt-[2px] text-[13px] leading-[18px] text-ink-secondary">
                           {hasArrears ? 'Belum lunas' : 'Tidak ada tunggakan'}
                         </p>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Tombol Aksi Utama: Popup Kibik, Popup Bayar, Popup Kartu */}
-                    <div className="mt-3.5 grid grid-cols-3 gap-2">
+                  {/* Hierarki Aksi (1 Solid Primary CTA: Bayar, 2 Secondary: Kibik & Kartu) */}
+                  <div className="mt-[var(--space-md)]">
+                    <div className="grid grid-cols-3 gap-[var(--space-sm)]">
                       <button
                         type="button"
                         onClick={() => setMeterCustomer(c)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-100"
+                        className="btn-phi-secondary !px-[10px]"
                       >
-                        <Gauge className="h-4 w-4 text-emerald-700" />
+                        <Gauge className="h-4 w-4 text-accent" />
                         <span>Kibik</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setPayCustomer(c)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
+                        className="btn-phi-primary !px-[10px]"
                       >
                         <Wallet className="h-4 w-4" />
                         <span>Bayar</span>
@@ -558,21 +534,21 @@ export function CustomersPage() {
                       <button
                         type="button"
                         onClick={() => setCardCustomer(c)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2.5 text-xs font-bold text-amber-950 transition hover:bg-amber-100"
+                        className="btn-phi-gold !px-[10px]"
                       >
-                        <QrCode className="h-4 w-4 text-amber-700" />
+                        <QrCode className="h-4 w-4" />
                         <span>Kartu</span>
                       </button>
                     </div>
 
-                    {/* Baris Kelola Khusus Super Admin & Bendahara */}
+                    {/* Aksi Tersier Kelola (Admin & Bendahara) */}
                     {(canEdit || canDelete) && (
-                      <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
+                      <div className="mt-[var(--space-sm)] flex items-center justify-end gap-[var(--space-sm)] border-t border-[var(--border-subtle)] pt-[var(--space-sm)]">
                         {canEdit && (
                           <button
                             type="button"
                             onClick={() => openEdit(c)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-900"
+                            className="btn-phi-ghost !min-h-[34px] !px-[10px] !py-[6px]"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                             Edit Data
@@ -585,7 +561,7 @@ export function CustomersPage() {
                               setDeleteError('');
                               setDeletingTarget(c);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/80 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                            className="inline-flex min-h-[34px] items-center gap-[4px] rounded-[var(--phi-radius-md)] px-[10px] py-[6px] text-[13px] font-semibold text-red-700 transition hover:bg-red-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Hapus
@@ -599,93 +575,101 @@ export function CustomersPage() {
             })}
           </div>
 
-          {/* Tampilan Tabel Khusus Desktop (jika user memilih mode Tabel) */}
+          {/* Mode Tabel Khusus Desktop */}
           {viewMode === 'table' && (
             <div
               tabIndex={0}
               role="region"
               aria-labelledby="customers-table-caption"
-              className="table-wrapper hidden rounded-2xl border border-emerald-200/80 bg-white shadow-xs md:block"
+              className="surface-card table-wrapper hidden md:block"
             >
-              <table className="responsive-data-table text-sm">
+              <table className="responsive-data-table text-[13px]">
                 <caption id="customers-table-caption" className="visually-hidden">
                   Daftar pelanggan PAM Air Satelit Musholla Baitul Hikmah
                 </caption>
                 <thead>
-                  <tr className="bg-emerald-50 text-left text-xs font-bold tracking-wider text-emerald-950 uppercase">
-                    <th className="border-b border-emerald-200 px-4 py-3">Pelanggan</th>
-                    <th className="border-b border-emerald-200 px-4 py-3">Alamat / HP</th>
-                    <th className="border-b border-emerald-200 px-4 py-3 text-right">
+                  <tr className="bg-subtle text-left text-[13px] font-semibold text-ink">
+                    <th className="border-b border-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)]">
+                      Pelanggan
+                    </th>
+                    <th className="border-b border-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)]">
+                      Alamat / HP
+                    </th>
+                    <th className="border-b border-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)] text-right">
                       Kibik Terakhir
                     </th>
-                    <th className="border-b border-emerald-200 px-4 py-3 text-right">Tunggakan</th>
-                    <th className="border-b border-emerald-200 px-4 py-3 text-right">Aksi Cepat</th>
+                    <th className="border-b border-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                      Tunggakan
+                    </th>
+                    <th className="border-b border-[var(--border-subtle)] px-[var(--space-md)] py-[var(--space-sm)] text-right">
+                      Aksi Cepat
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filtered.map((c) => (
-                    <tr key={c.customerCode} className="hover:bg-emerald-50/30">
+                    <tr key={c.customerCode} className="hover:bg-canvas">
                       <th
                         scope="row"
-                        className="bg-white px-4 py-3 text-left font-bold text-emerald-950"
+                        className="bg-surface px-[var(--space-md)] py-[var(--space-sm)] text-left font-semibold text-ink"
                       >
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
+                        <div className="flex flex-wrap items-center gap-[var(--space-xs)]">
+                          <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-accent-soft px-[6px] py-[2px] text-accent">
                             {c.customerCode}
                           </span>
-                          <span>{c.name}</span>
+                          <span className="text-[16px] font-semibold">{c.name}</span>
                           {c.freeFirstMonth &&
                             !c.freeFirstMonthPeriod &&
                             !bills.some(
                               (b) => b.customerCode === c.customerCode && b.isFreeFirstMonth
                             ) && (
-                              <span className="inline-flex items-center gap-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-900">
+                              <span className="phi-overline inline-flex items-center gap-[4px] rounded-[var(--phi-radius-sm)] bg-accent-soft px-[6px] py-[2px] text-accent">
                                 <Gift className="h-3 w-3" />
                                 Gratis Bln 1
                               </span>
                             )}
                           {!c.active && (
-                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                            <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-subtle px-[6px] py-[2px] text-ink-muted">
                               Nonaktif
                             </span>
                           )}
                         </div>
                       </th>
-                      <td className="px-4 py-3 text-xs text-slate-600">
-                        <p className="font-medium text-slate-700">{c.address || '-'}</p>
-                        <p className="text-slate-500">{c.phone || 'Belum ada no. HP'}</p>
+                      <td className="px-[var(--space-md)] py-[var(--space-sm)] text-ink-secondary">
+                        <p className="font-medium text-ink">{c.address || '-'}</p>
+                        <p className="text-ink-muted">{c.phone || 'Belum ada no. HP'}</p>
                       </td>
-                      <td className="px-4 py-3 text-right text-xs tabular-nums">
-                        <p className="font-bold text-slate-900">{c.lastMeter} m³</p>
-                        <p className="text-[11px] text-slate-500">
+                      <td className="px-[var(--space-md)] py-[var(--space-sm)] text-right tabular-nums">
+                        <p className="font-bold text-ink">{c.lastMeter} m³</p>
+                        <p className="text-ink-muted">
                           {c.lastPeriod ? formatPeriod(c.lastPeriod) : 'Meter awal'}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
+                      <td className="px-[var(--space-md)] py-[var(--space-sm)] text-right tabular-nums">
                         <span
-                          className={`inline-block rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                          className={`inline-block rounded-[var(--phi-radius-sm)] border px-[10px] py-[4px] font-bold ${
                             c.totalArrears > 0
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'border-gold-border bg-gold-bg text-gold-strong'
+                              : 'border-accent-border bg-accent-soft text-accent'
                           }`}
                         >
                           {c.totalArrears > 0 ? formatRupiah(c.totalArrears) : 'Lunas'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                      <td className="px-[var(--space-md)] py-[var(--space-sm)]">
+                        <div className="flex flex-wrap justify-end gap-[var(--space-xs)]">
                           <button
                             type="button"
                             onClick={() => setMeterCustomer(c)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                            className="btn-phi-secondary !min-h-[36px] !px-[10px] !py-[6px]"
                           >
-                            <Gauge className="h-3.5 w-3.5" />
+                            <Gauge className="h-3.5 w-3.5 text-accent" />
                             Kibik
                           </button>
                           <button
                             type="button"
                             onClick={() => setPayCustomer(c)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                            className="btn-phi-primary !min-h-[36px] !px-[10px] !py-[6px]"
                           >
                             <Wallet className="h-3.5 w-3.5" />
                             Bayar
@@ -693,7 +677,7 @@ export function CustomersPage() {
                           <button
                             type="button"
                             onClick={() => setCardCustomer(c)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                            className="btn-phi-gold !min-h-[36px] !px-[10px] !py-[6px]"
                           >
                             <QrCode className="h-3.5 w-3.5" />
                             Kartu
@@ -704,7 +688,7 @@ export function CustomersPage() {
                               onClick={() => openEdit(c)}
                               aria-label={`Edit ${c.name}`}
                               title="Edit pelanggan"
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                              className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
@@ -718,7 +702,7 @@ export function CustomersPage() {
                               }}
                               aria-label={`Hapus ${c.name}`}
                               title="Hapus pelanggan"
-                              className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                              className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -742,39 +726,40 @@ export function CustomersPage() {
         subtitle="Data pelanggan langsung tersinkron & otomatis memiliki Kartu QR."
         maxWidthClass="w-[min(94vw,480px)]"
       >
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-[var(--space-md)]">
           {formError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+              className="flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="mt-[2px] h-4 w-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+          <div className="surface-subtle flex items-center justify-between px-[var(--space-md)] py-[var(--space-sm)]">
             <div>
-              <p className="text-[11px] font-semibold text-emerald-800">
-                {editing ? 'ID Pelanggan' : 'ID Pelanggan (Dibuat Otomatis)'}
+              <p className="phi-overline text-accent">
+                {editing ? 'ID Pelanggan' : 'ID Pelanggan (Otomatis)'}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="phi-meta">
                 {editing
                   ? 'Kode unik pelanggan & QR tidak berubah.'
                   : 'Nomor urut otomatis saat disimpan.'}
               </p>
             </div>
-            <span className="rounded-lg border border-emerald-300 bg-white px-3 py-1 text-sm font-extrabold tracking-wider text-emerald-950">
+            <span className="rounded-[var(--phi-radius-sm)] border border-accent-border bg-surface px-[10px] py-[6px] text-[16px] font-bold tracking-wider text-ink">
               {editing ? editing.customerCode : nextAutoCode}
             </span>
           </div>
 
           <div>
-            <label htmlFor="cust-name" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="cust-name" className="block text-[13px] font-semibold text-ink">
               Nama Pelanggan *
             </label>
             <input
               id="cust-name"
+              name="name"
               type="text"
               required
               autoFocus
@@ -782,68 +767,77 @@ export function CustomersPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Bpk. Ahmad / Ibu Siti"
-              className="field-input mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              className="phi-input field-input mt-[var(--space-xs)]"
             />
-            <span className="field-error mt-1 text-xs text-red-600">Nama pelanggan wajib diisi.</span>
+            <span className="field-error mt-[var(--space-xs)] text-[13px] text-red-600">
+              Nama pelanggan wajib diisi.
+            </span>
           </div>
 
           <div>
-            <label htmlFor="cust-address" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="cust-address" className="block text-[13px] font-semibold text-ink">
               Alamat / Blok Rumah
             </label>
             <input
               id="cust-address"
+              name="address"
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Contoh: Blok A No. 12, Sukaseneng"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              className="phi-input mt-[var(--space-xs)]"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
             <div>
-              <label htmlFor="cust-phone" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="cust-phone" className="block text-[13px] font-semibold text-ink">
                 No. WhatsApp / HP
               </label>
               <input
                 id="cust-phone"
+                name="phone"
                 type="tel"
                 inputMode="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0812xxxxxxxx"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+                className="phi-input mt-[var(--space-xs)]"
               />
             </div>
 
             <div>
-              <label htmlFor="cust-meter" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="cust-meter" className="block text-[13px] font-semibold text-ink">
                 Angka Meteran Awal (m³) *
               </label>
               <input
                 id="cust-meter"
+                name="initialMeter"
                 type="number"
                 min={0}
                 required
                 inputMode="numeric"
                 value={initialMeter}
                 onChange={(e) => setInitialMeter(e.target.value)}
-                className="field-input mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-emerald-500"
+                className="phi-input field-input mt-[var(--space-xs)] font-bold tabular-nums"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-            <label htmlFor="cust-opening-arrears" className="block text-xs font-bold text-amber-950">
+          <div className="rounded-[var(--phi-radius-md)] border border-gold-border bg-gold-bg p-[var(--space-md)]">
+            <label
+              htmlFor="cust-opening-arrears"
+              className="block text-[13px] font-semibold text-gold-strong"
+            >
               Tunggakan Lama / Saldo Awal (Rp) — Opsional
             </label>
-            <p id="cust-arrears-hint" className="mt-0.5 mb-1.5 text-[11px] text-amber-900/80">
+            <p id="cust-arrears-hint" className="mt-[2px] mb-[var(--space-sm)] text-[13px] leading-[20px] text-ink-secondary">
               Isi jika pelanggan masih punya sisa tunggakan dari catatan buku lama (isi 0 jika tidak
-              ada). Otomatis masuk ke tagihan &amp; bisa dicicil/dilunasi di menu Bayar.
+              ada). Otomatis masuk ke tagihan &amp; bisa dicicil/dilunasi di popup Bayar.
             </p>
             <input
               id="cust-opening-arrears"
+              name="openingArrears"
               type="number"
               min={0}
               inputMode="numeric"
@@ -851,14 +845,14 @@ export function CustomersPage() {
               value={openingArrears}
               onChange={(e) => setOpeningArrears(e.target.value)}
               placeholder="0"
-              className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-sm font-extrabold text-amber-950 tabular-nums outline-none focus:border-amber-500"
+              className="phi-input font-bold text-gold-strong tabular-nums"
             />
           </div>
 
-          <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
+          <div className="rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)]">
             <label
               htmlFor="cust-free-first-month"
-              className={`flex min-h-[44px] items-start gap-3 ${
+              className={`flex min-h-[44px] items-start gap-[var(--space-sm)] ${
                 editingFreeMeta.usedPeriod || editingFreeMeta.hasLockedHistory
                   ? 'cursor-not-allowed'
                   : 'cursor-pointer'
@@ -872,16 +866,16 @@ export function CustomersPage() {
                 disabled={Boolean(editingFreeMeta.usedPeriod || editingFreeMeta.hasLockedHistory)}
                 aria-describedby="cust-free-month-hint"
                 onChange={(e) => setFreeFirstMonth(e.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-teal-400 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-[2px] h-5 w-5 shrink-0 cursor-pointer rounded border-accent-border accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
               />
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-teal-950">
-                  <Gift className="h-3.5 w-3.5 text-teal-700" />
+                <span className="flex flex-wrap items-center gap-[var(--space-xs)] text-[13px] font-bold text-ink">
+                  <Gift className="h-4 w-4 text-accent" />
                   <span>Gratis 1 Bulan Pertama (Khusus Pelanggan Baru)</span>
                 </span>
                 <span
                   id="cust-free-month-hint"
-                  className="mt-1 block text-[11px] leading-relaxed text-teal-900/80"
+                  className="mt-[var(--space-2xs)] block text-[13px] leading-[20px] text-ink-secondary"
                 >
                   {editingFreeMeta.usedPeriod
                     ? `Promo sudah terpakai pada tagihan ${formatPeriod(editingFreeMeta.usedPeriod)} (terkunci demi akurasi pembukuan).`
@@ -890,9 +884,9 @@ export function CustomersPage() {
                       : 'Centang hanya untuk pelanggan baru pasang: pemakaian air & biaya admin bulan pertama otomatis Rp 0 (Lunas) saat meteran dicatat. Biarkan kosong untuk pelanggan lama dari 2026.'}
                 </span>
                 {editingFreeMeta.singleUnpaidPeriod && freeFirstMonth && (
-                  <span className="mt-1.5 block rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-900">
+                  <span className="mt-[var(--space-xs)] block rounded-[var(--phi-radius-sm)] bg-surface px-[10px] py-[6px] text-[13px] font-medium text-accent">
                     Tip: Tagihan {formatPeriod(editingFreeMeta.singleUnpaidPeriod)} sudah tercatat
-                    sebelumnya. Setelah disimpan, buka Input Kibik bulan tersebut lalu klik Simpan
+                    sebelumnya. Setelah disimpan, buka popup Kibik bulan tersebut lalu klik Simpan
                     untuk mengubahnya jadi Gratis Rp 0.
                   </span>
                 )}
@@ -903,7 +897,7 @@ export function CustomersPage() {
           {editing && (
             <label
               htmlFor="cust-active"
-              className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700"
+              className="flex min-h-[44px] cursor-pointer items-center gap-[var(--space-sm)] text-[13px] font-semibold text-ink"
             >
               <input
                 id="cust-active"
@@ -911,32 +905,24 @@ export function CustomersPage() {
                 type="checkbox"
                 checked={active}
                 onChange={(e) => setActive(e.target.checked)}
-                className="h-4.5 w-4.5 cursor-pointer rounded border-slate-300 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                className="h-4.5 w-4.5 cursor-pointer rounded border-[var(--border-control)] accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
               Pelanggan berstatus Aktif
             </label>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
+          <div className="flex justify-end gap-[var(--space-sm)] pt-[var(--space-xs)]">
+            <button type="button" onClick={() => setFormOpen(false)} className="btn-phi-secondary">
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving} className="btn-phi-primary">
               {saving ? 'Menyimpan...' : 'Simpan Pelanggan'}
             </button>
           </div>
         </form>
       </ModalDialog>
 
-      {/* Modal Konfirmasi Hapus Pelanggan (Super Admin & Bendahara) */}
+      {/* Modal Konfirmasi Hapus Pelanggan */}
       <ModalDialog
         open={Boolean(deletingTarget)}
         onClose={() => !deletingBusy && setDeletingTarget(null)}
@@ -945,43 +931,43 @@ export function CustomersPage() {
         maxWidthClass="w-[min(94vw,440px)]"
       >
         {deletingTarget && (
-          <div className="space-y-4">
+          <div className="space-y-[var(--space-md)]">
             {deleteError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                className="flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <AlertCircle className="mt-[2px] h-4 w-4 shrink-0" />
                 <span>{deleteError}</span>
               </div>
             )}
 
-            <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs text-slate-800">
-              <p className="font-extrabold text-red-900">
+            <div className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px]">
+              <p className="font-bold text-red-900">
                 {deletingTarget.customerCode} — {deletingTarget.name}
               </p>
-              <p className="mt-0.5 text-slate-600">{deletingTarget.address || 'Tanpa alamat'}</p>
+              <p className="phi-meta mt-[2px]">{deletingTarget.address || 'Tanpa alamat'}</p>
               {deletingTarget.totalArrears > 0 && (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1 font-bold text-amber-950">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
-                  Pelanggan masih memiliki tunggakan {formatRupiah(deletingTarget.totalArrears)}
+                <p className="mt-[var(--space-sm)] inline-flex items-center gap-[var(--space-xs)] rounded-[var(--phi-radius-sm)] border border-gold-border bg-gold-bg px-[10px] py-[4px] font-semibold text-gold-strong">
+                  <AlertTriangle className="h-3.5 w-3.5 text-gold" />
+                  Masih memiliki tunggakan {formatRupiah(deletingTarget.totalArrears)}
                 </p>
               )}
             </div>
 
-            <p className="text-xs leading-relaxed text-slate-600">
+            <p className="phi-meta">
               Data pelanggan dan daftar tagihannya akan dihapus permanen. Riwayat kas pembayaran
               yang sudah tercatat sebelumnya tetap dipertahankan untuk arsip pembukuan bendahara.
             </p>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex justify-end gap-[var(--space-sm)]">
               <button
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void handleConfirmDelete()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex min-h-[42px] items-center gap-[var(--space-xs)] rounded-[var(--phi-radius-md)] bg-red-600 px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-55"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 {deletingBusy ? 'Menghapus...' : 'Ya, Hapus Pelanggan'}
               </button>
               <button
@@ -989,7 +975,7 @@ export function CustomersPage() {
                 autoFocus
                 disabled={deletingBusy}
                 onClick={() => setDeletingTarget(null)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                className="btn-phi-secondary"
               >
                 Batal
               </button>

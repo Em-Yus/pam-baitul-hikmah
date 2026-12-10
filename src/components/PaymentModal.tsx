@@ -152,26 +152,26 @@ export function PaymentModal({
       maxWidthClass="w-[min(94vw,560px)]"
     >
       {liveCustomer && (
-        <div className="space-y-4">
+        <div className="space-y-[var(--space-md)]">
           {/* Ringkasan Pelanggan + Pintasan Cepat */}
-          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-amber-50/70 p-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="surface-subtle p-[var(--space-md)]">
+            <div className="flex flex-wrap items-start justify-between gap-[var(--space-md)]">
               <div className="min-w-0">
-                <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-accent px-[10px] py-[4px] text-accent-contrast">
                   {liveCustomer.customerCode}
                 </span>
-                <p className="mt-1 truncate text-base font-extrabold text-emerald-950">
+                <p className="mt-[var(--space-xs)] truncate text-[16px] leading-[22px] font-bold text-ink">
                   {liveCustomer.name}
                 </p>
-                <p className="truncate text-[11px] text-slate-600">
+                <p className="phi-meta truncate">
                   {liveCustomer.address || '-'} • Meter terakhir: {liveCustomer.lastMeter} m³
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-semibold text-slate-500">Total Tunggakan</p>
+                <p className="phi-overline text-ink-secondary">Total Tunggakan</p>
                 <p
-                  className={`text-lg font-extrabold tabular-nums ${
-                    liveCustomer.totalArrears > 0 ? 'text-amber-700' : 'text-emerald-700'
+                  className={`mt-[var(--space-2xs)] text-[20px] leading-[26px] font-bold tabular-nums ${
+                    liveCustomer.totalArrears > 0 ? 'text-gold-strong' : 'text-accent'
                   }`}
                 >
                   {formatRupiah(liveCustomer.totalArrears)}
@@ -180,14 +180,14 @@ export function PaymentModal({
             </div>
 
             {(onOpenMeter || onOpenCard) && (
-              <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-emerald-200/70 pt-2.5">
+              <div className="mt-[var(--space-sm)] flex flex-wrap gap-[var(--space-xs)] border-t border-[var(--border-subtle)] pt-[var(--space-sm)]">
                 {onOpenMeter && (
                   <button
                     type="button"
                     onClick={() => onOpenMeter(liveCustomer)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-50"
+                    className="btn-phi-secondary !min-h-[36px] !py-[6px]"
                   >
-                    <Gauge className="h-3.5 w-3.5 text-emerald-700" />
+                    <Gauge className="h-4 w-4 text-accent" />
                     Input Kibik
                   </button>
                 )}
@@ -195,9 +195,9 @@ export function PaymentModal({
                   <button
                     type="button"
                     onClick={() => onOpenCard(liveCustomer)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-amber-50"
+                    className="btn-phi-gold !min-h-[36px] !py-[6px]"
                   >
-                    <QrCode className="h-3.5 w-3.5 text-amber-700" />
+                    <QrCode className="h-4 w-4" />
                     Kartu Pelanggan
                   </button>
                 )}
@@ -205,13 +205,13 @@ export function PaymentModal({
             )}
           </div>
 
-          {/* Tab Bar Aksesibel: Bayar Tagihan vs Riwayat & Struk */}
+          {/* Tab Bar Aksesibel */}
           <div>
             <div
               role="tablist"
               aria-label="Pilihan tampilan pembayaran pelanggan"
               onKeyDown={handleTabKeyDown}
-              className="flex border-b border-slate-200"
+              className="flex border-b border-[var(--border-subtle)]"
             >
               <button
                 ref={payTabRef}
@@ -221,12 +221,12 @@ export function PaymentModal({
                 aria-selected={activeTab === 'pay'}
                 tabIndex={activeTab === 'pay' ? 0 : -1}
                 onClick={() => setActiveTab('pay')}
-                className="relative flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold text-slate-600 transition hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600 aria-selected:text-emerald-900 aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-emerald-600 aria-selected:after:content-['']"
+                className="relative flex min-h-[42px] flex-1 items-center justify-center gap-[var(--space-xs)] px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-ink-secondary transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent aria-selected:text-accent aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-accent aria-selected:after:content-['']"
               >
                 <Wallet className="h-4 w-4" />
                 <span>Bayar Tagihan</span>
                 {unpaidBills.length > 0 && (
-                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  <span className="phi-overline rounded-full border border-gold-border bg-gold-bg px-[6px] py-[2px] text-gold-strong">
                     {unpaidBills.length}
                   </span>
                 )}
@@ -240,7 +240,7 @@ export function PaymentModal({
                 aria-selected={activeTab === 'history'}
                 tabIndex={activeTab === 'history' ? 0 : -1}
                 onClick={() => setActiveTab('history')}
-                className="relative flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold text-slate-600 transition hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600 aria-selected:text-emerald-900 aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-emerald-600 aria-selected:after:content-['']"
+                className="relative flex min-h-[42px] flex-1 items-center justify-center gap-[var(--space-xs)] px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-ink-secondary transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent aria-selected:text-accent aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-accent aria-selected:after:content-['']"
               >
                 <History className="h-4 w-4" />
                 <span>Riwayat Struk ({customerPayments.length})</span>
@@ -249,21 +249,21 @@ export function PaymentModal({
 
             {/* Panel 1: Form Bayar Tagihan */}
             <div role="tabpanel" aria-labelledby={payTabId} hidden={activeTab !== 'pay'}>
-              <div className="pt-4">
+              <div className="pt-[var(--space-md)]">
                 {unpaidBills.length === 0 ? (
-                  <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                    <div className="flex items-center gap-2 font-bold">
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                  <div className="space-y-[var(--space-md)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)] text-[13px] text-ink">
+                    <div className="flex items-center gap-[var(--space-sm)] font-semibold">
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" />
                       <span>Seluruh tagihan pelanggan ini sudah LUNAS. Tidak ada sisa tunggakan.</span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-[var(--space-sm)]">
                       {onOpenMeter && (
                         <button
                           type="button"
                           onClick={() => onOpenMeter(liveCustomer)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                          className="btn-phi-primary"
                         >
-                          <Gauge className="h-3.5 w-3.5" />
+                          <Gauge className="h-4 w-4" />
                           Catat Kibik Bulan Baru
                         </button>
                       )}
@@ -271,50 +271,50 @@ export function PaymentModal({
                         <button
                           type="button"
                           onClick={() => setActiveTab('history')}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                          className="btn-phi-secondary"
                         >
-                          <Printer className="h-3.5 w-3.5" />
+                          <Printer className="h-4 w-4" />
                           Lihat Riwayat Struk ({customerPayments.length})
                         </button>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <form onSubmit={(e) => void handlePaySubmit(e)} className="space-y-4">
+                  <form onSubmit={(e) => void handlePaySubmit(e)} className="space-y-[var(--space-md)]">
                     {errorMsg && (
                       <div
                         role="alert"
-                        className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                        className="flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
                       >
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <AlertCircle className="mt-[2px] h-4 w-4 shrink-0" />
                         <span>{errorMsg}</span>
                       </div>
                     )}
 
                     {/* Daftar Tagihan Belum Lunas */}
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-bold text-slate-600">Rincian Tagihan Belum Lunas:</p>
-                      <div className="max-h-40 space-y-1.5 overflow-y-auto pr-0.5">
+                    <div className="space-y-[var(--space-xs)]">
+                      <p className="phi-overline text-ink-secondary">Rincian Tagihan Belum Lunas</p>
+                      <div className="max-h-40 space-y-[var(--space-xs)] overflow-y-auto pr-[4px]">
                         {unpaidBills.map((b) => (
                           <div
                             key={b.billId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-3 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-gold-border bg-gold-bg px-[var(--space-md)] py-[var(--space-sm)] text-[13px]"
                           >
                             <div>
-                              <p className="font-bold text-emerald-950">
+                              <p className="font-semibold text-ink">
                                 {formatPeriod(b.period)}{' '}
-                                <span className="font-normal text-slate-500">
+                                <span className="font-normal text-ink-secondary">
                                   {b.period === OPENING_ARREARS_PERIOD
                                     ? '(Saldo buku lama)'
                                     : `(${b.prevMeter}→${b.currMeter} m³ • pakai ${b.usage} m³)`}
                                 </span>
                               </p>
-                              <p className="text-[11px] text-slate-600">
+                              <p className="text-[13px] text-ink-secondary">
                                 Tagihan {formatRupiah(b.totalBill)} • Sudah bayar{' '}
                                 {formatRupiah(b.paidAmount)}
                               </p>
                             </div>
-                            <span className="font-extrabold text-amber-800 tabular-nums">
+                            <span className="font-bold text-gold-strong tabular-nums">
                               Sisa {formatRupiah(b.remainingAmount)}
                             </span>
                           </div>
@@ -323,17 +323,17 @@ export function PaymentModal({
                     </div>
 
                     {/* Mode Alokasi */}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-[var(--space-sm)]">
                       <button
                         type="button"
                         onClick={() => {
                           setPayMode('auto_oldest');
                           setAmountInput(String(liveCustomer.totalArrears));
                         }}
-                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                        className={`min-h-[42px] rounded-[var(--phi-radius-md)] border px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold transition ${
                           payMode === 'auto_oldest'
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                            : 'border-slate-200 text-slate-600'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-[var(--border-subtle)] bg-surface text-ink-secondary hover:bg-subtle'
                         }`}
                       >
                         Otomatis dari Tertua
@@ -349,10 +349,10 @@ export function PaymentModal({
                             setAmountInput(String(target.remainingAmount));
                           }
                         }}
-                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                        className={`min-h-[42px] rounded-[var(--phi-radius-md)] border px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold transition ${
                           payMode === 'specific'
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                            : 'border-slate-200 text-slate-600'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-[var(--border-subtle)] bg-surface text-ink-secondary hover:bg-subtle'
                         }`}
                       >
                         Pilih Bulan Tertentu
@@ -363,7 +363,7 @@ export function PaymentModal({
                       <div>
                         <label
                           htmlFor="modal-select-bill"
-                          className="block text-xs font-bold text-slate-700"
+                          className="block text-[13px] font-semibold text-ink"
                         >
                           Pilih Bulan Tagihan
                         </label>
@@ -376,7 +376,7 @@ export function PaymentModal({
                             const found = unpaidBills.find((b) => b.billId === e.target.value);
                             if (found) setAmountInput(String(found.remainingAmount));
                           }}
-                          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+                          className="phi-input mt-[var(--space-xs)] font-semibold"
                         >
                           {unpaidBills.map((b) => (
                             <option key={b.billId} value={b.billId}>
@@ -391,7 +391,7 @@ export function PaymentModal({
                     <div>
                       <label
                         htmlFor="modal-pay-amount"
-                        className="block text-xs font-bold text-slate-700"
+                        className="block text-[13px] font-semibold text-ink"
                       >
                         Nominal Bayar (Rp) — Boleh Cicil / Sebagian *
                       </label>
@@ -406,13 +406,13 @@ export function PaymentModal({
                         inputMode="numeric"
                         value={amountInput}
                         onChange={(e) => setAmountInput(e.target.value)}
-                        className="field-input mt-1 w-full rounded-xl border-2 border-emerald-300 px-3.5 py-2.5 text-xl font-extrabold text-emerald-950 tabular-nums outline-none focus:border-emerald-600"
+                        className="phi-input field-input mt-[var(--space-xs)] !text-[20px] font-bold tabular-nums"
                       />
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                      <div className="mt-[var(--space-sm)] flex flex-wrap gap-[var(--space-xs)]">
                         <button
                           type="button"
                           onClick={() => setAmountInput(String(targetMaxAmount))}
-                          className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                          className="btn-phi-chip border border-accent-border bg-accent-soft text-accent hover:bg-teal-100"
                         >
                           Lunasi ({formatRupiah(targetMaxAmount)})
                         </button>
@@ -424,7 +424,7 @@ export function PaymentModal({
                                 String(Math.round(targetMaxAmount / 2 / 1000) * 1000)
                               )
                             }
-                            className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                            className="btn-phi-chip border border-gold-border bg-gold-bg text-gold-strong hover:bg-amber-100"
                           >
                             Cicil 50%
                           </button>
@@ -432,11 +432,11 @@ export function PaymentModal({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="modal-pay-method"
-                          className="block text-xs font-bold text-slate-700"
+                          className="block text-[13px] font-semibold text-ink"
                         >
                           Metode Pembayaran
                         </label>
@@ -445,7 +445,7 @@ export function PaymentModal({
                           name="method"
                           value={method}
                           onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+                          className="phi-input mt-[var(--space-xs)] font-semibold"
                         >
                           <option value="tunai">Tunai</option>
                           <option value="transfer">Transfer Bank / QRIS</option>
@@ -454,7 +454,7 @@ export function PaymentModal({
                       <div>
                         <label
                           htmlFor="modal-pay-note"
-                          className="block text-xs font-bold text-slate-700"
+                          className="block text-[13px] font-semibold text-ink"
                         >
                           Catatan (Opsional)
                         </label>
@@ -465,16 +465,12 @@ export function PaymentModal({
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
                           placeholder="Contoh: Cicil tahap 1"
-                          className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+                          className="phi-input mt-[var(--space-xs)]"
                         />
                       </div>
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
-                    >
+                    <button type="submit" disabled={saving} className="btn-phi-primary w-full">
                       <Printer className="h-4 w-4" />
                       {saving ? 'Menyimpan...' : 'Simpan Pembayaran & Buka Struk 58mm'}
                     </button>
@@ -485,36 +481,34 @@ export function PaymentModal({
 
             {/* Panel 2: Riwayat Pembayaran & Cetak Ulang Struk */}
             <div role="tabpanel" aria-labelledby={historyTabId} hidden={activeTab !== 'history'}>
-              <div className="pt-4">
+              <div className="pt-[var(--space-md)]">
                 {customerPayments.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                  <p className="phi-meta rounded-[var(--phi-radius-md)] border border-dashed border-[var(--border-control)] py-[var(--space-xl)] text-center">
                     Belum ada riwayat pembayaran untuk pelanggan ini.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-[var(--border-subtle)]">
                     {customerPayments.map((p) => (
                       <li
                         key={p.paymentId}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                        className="flex flex-wrap items-center justify-between gap-[var(--space-sm)] py-[var(--space-sm)]"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900">
+                          <p className="text-[13px] font-bold text-ink">
                             {p.receiptNo} • {formatPeriod(p.period)}
                           </p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="phi-meta">
                             {formatDateTimeId(p.paidAt)} • {p.collectorName}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-[var(--space-sm)]">
                           <div className="text-right">
-                            <p className="text-xs font-extrabold text-emerald-800 tabular-nums">
+                            <p className="text-[13px] font-bold text-accent tabular-nums">
                               {formatRupiah(p.amount)}
                             </p>
                             <span
-                              className={`text-[10px] font-bold ${
-                                p.depositStatus === 'verified'
-                                  ? 'text-emerald-600'
-                                  : 'text-amber-600'
+                              className={`phi-overline ${
+                                p.depositStatus === 'verified' ? 'text-accent' : 'text-gold'
                               }`}
                             >
                               {p.depositStatus === 'verified' ? 'Terverifikasi' : 'Menunggu setor'}
@@ -523,9 +517,9 @@ export function PaymentModal({
                           <button
                             type="button"
                             onClick={() => onOpenReceipt(p)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                            className="btn-phi-secondary !min-h-[36px] !py-[6px]"
                           >
-                            <Printer className="h-3.5 w-3.5" />
+                            <Printer className="h-3.5 w-3.5 text-accent" />
                             Struk
                           </button>
                         </div>

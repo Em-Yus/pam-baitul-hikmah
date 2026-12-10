@@ -1,28 +1,402 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-bg: #f4fbf7;
-  --color-brand-mint: #d1fae5;
-  --color-brand-green: #10b981;
-  --color-brand-green-dark: #047857;
-  --color-brand-gold: #d4a017;
-  --color-brand-gold-light: #fef3c7;
-  --color-brand-gold-dark: #926706;
+  /* Semantic Color Tokens — DESAIN.md (#F8FAFC / #FFFFFF / #0F766E) + Sentuhan Emas Halus */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-subtle: #F1F5F9;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-soft: #F0FDFA;
+  --color-accent-border: #99F6E4;
+  --color-accent-contrast: #FFFFFF;
+
+  --color-gold: #B45309;
+  --color-gold-strong: #92400E;
+  --color-gold-bg: #FFFBEB;
+  --color-gold-border: #FDE68A;
+
+  /* Backward-compatible alias untuk komponen lama */
+  --color-brand-bg: #F8FAFC;
+
   --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* ============================================================================
+   DESAIN.md — Golden Ratio Core Design Tokens (φ = 1.618, Base: 16px / 1rem)
+   ============================================================================ */
 :root {
   color-scheme: light;
+
+  /* Golden Ratio Constants */
+  --phi: 1.618;
+  --phi-inv: 0.618;
+
+  /* Typography Scale (Base: 16px × 1.618) */
+  --phi-text-xs: 0.625rem;    /* 10px  (16 ÷ 1.618) */
+  --phi-text-sm: 0.8125rem;   /* 13px  (16 ÷ √1.618 — step antara) */
+  --phi-text-base: 1rem;      /* 16px  (Base) */
+  --phi-text-md: 1.25rem;     /* 20px  (16 × √1.618 — step antara) */
+  --phi-text-lg: 1.625rem;    /* 26px  (16 × 1.618) */
+  --phi-text-xl: 2.625rem;    /* 42px  (26 × 1.618) */
+  --phi-text-2xl: 4.25rem;    /* 68px  (42 × 1.618) */
+
+  /* Exact DESAIN.md Token Aliases */
+  --leading-xs: 1rem;         /* 16px */
+  --leading-sm: 1.3125rem;    /* 21px */
+  --leading-base: 1.625rem;   /* 26px */
+  --leading-md: 1.625rem;     /* 26px */
+  --leading-lg: 2.125rem;     /* 34px */
+  --leading-xl: 3.375rem;     /* 54px */
+  --leading-2xl: 5.375rem;    /* 86px */
+
+  /* Spacing & Padding Scale (Golden Progression) */
+  --space-2xs: 0.25rem;       /* 4px   (6 ÷ 1.618) */
+  --space-xs: 0.375rem;       /* 6px   (10 ÷ 1.618) */
+  --space-sm: 0.625rem;       /* 10px  (16 ÷ 1.618) */
+  --space-md: 1rem;           /* 16px  (Base) */
+  --space-lg: 1.625rem;       /* 26px  (16 × 1.618) */
+  --space-xl: 2.625rem;       /* 42px  (26 × 1.618) */
+  --space-2xl: 4.25rem;       /* 68px  (42 × 1.618) */
+  --space-3xl: 6.875rem;      /* 110px (68 × 1.618) */
+
+  /* Border Radius Scale */
+  --phi-radius-sm: 0.375rem;  /* 6px   — Input, badge kecil */
+  --phi-radius-md: 0.625rem;  /* 10px  — Tombol standar, inner card */
+  --phi-radius-lg: 1rem;      /* 16px  — Kartu utama, modal */
+  --phi-radius-xl: 1.625rem;  /* 26px  — Container hero / section besar */
+  --phi-radius-pill: 9999px;  /* Pill  — Floating navbar, chip kategori */
+
+  /* Surface & Contrast Tokens (61.8% Canvas · 23.6% Surface · 14.6% Accent) */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-control: rgba(15, 23, 42, 0.22);
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-primary: #0F766E;
+  --accent-primary-hover: #115E59;
+  --accent-primary-soft: #F0FDFA;
+  --accent-contrast: #FFFFFF;
+
+  /* Sentuhan Emas Halus (Khusus Badge / Tunggakan / Kartu QR) */
+  --accent-gold: #B45309;
+  --accent-gold-strong: #92400E;
+  --accent-gold-bg: #FFFBEB;
+  --accent-gold-border: rgba(180, 83, 9, 0.22);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: rgba(15, 23, 42, 0.28);
+    --border-control: rgba(15, 23, 42, 0.55);
+    --text-muted: #334155;
+  }
 }
 
 html,
 body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: var(--phi-text-base);
+  line-height: var(--leading-base);
   overscroll-behavior-y: contain;
 }
 
-/* Native <dialog> modal best practices:
-   - Scope display to dialog[open] so closed state is preserved
-   - Contain scroll on both dialog:modal and ::backdrop (overflow: hidden enables ::backdrop as scroll container) */
+/* ============================================================================
+   Golden Ratio Typography, Surface, Layout & Asymmetric Button Primitives
+   ============================================================================ */
+@layer components {
+  .phi-container {
+    max-width: 1100px;
+    margin-inline: auto;
+    padding-inline: var(--space-md);
+  }
+
+  /* Desktop Golden Grid: 1.618fr (61.8%) : 1fr (38.2%), gap 26px */
+  .phi-grid-golden {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+
+  @media (min-width: 1024px) {
+    .phi-grid-golden {
+      grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+    }
+  }
+
+  /* Tipografi Hierarki Golden Ratio */
+  .phi-display {
+    font-size: var(--phi-text-lg);
+    line-height: var(--leading-lg);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+  }
+
+  @media (min-width: 640px) {
+    .phi-display {
+      font-size: var(--phi-text-xl);
+      line-height: var(--leading-xl);
+    }
+  }
+
+  .phi-h1 {
+    font-size: var(--phi-text-lg);
+    line-height: var(--leading-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .phi-h2 {
+    font-size: var(--phi-text-md);
+    line-height: var(--leading-md);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .phi-h3 {
+    font-size: var(--phi-text-base);
+    line-height: var(--leading-base);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  .phi-body {
+    font-size: var(--phi-text-base);
+    line-height: var(--leading-base);
+    font-weight: 400;
+    max-inline-size: 68ch;
+  }
+
+  .phi-meta {
+    font-size: var(--phi-text-sm);
+    line-height: var(--leading-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .phi-overline {
+    font-size: var(--phi-text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .phi-kpi-value {
+    font-size: var(--phi-text-lg);
+    line-height: var(--leading-lg);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tonal Elevation Cards (Tanpa border hitam/tebal > 1px) */
+  .surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--phi-radius-lg);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .surface-card-padded {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--phi-radius-lg);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    padding: var(--space-md) var(--space-lg);
+  }
+
+  @media (min-width: 768px) {
+    .surface-card-padded {
+      padding: var(--space-lg);
+    }
+  }
+
+  .surface-hero {
+    border-radius: var(--phi-radius-xl);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .surface-subtle {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--phi-radius-md);
+  }
+
+  /* Input Field Standar Golden Ratio (Tinggi min 42px, padding 10px 16px, kontras border WCAG) */
+  .phi-input {
+    width: 100%;
+    min-block-size: 42px;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--phi-radius-md);
+    border: 1px solid var(--border-control);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: var(--phi-text-base);
+    line-height: var(--leading-sm);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 1px;
+      border-color: var(--accent-primary);
+    }
+  }
+
+  /* Tombol Asimetris Rasio 1 : 1.618 (padding: 10px 16px, tinggi min 42px) */
+  .btn-phi-primary,
+  .btn-phi-secondary,
+  .btn-phi-gold,
+  .btn-phi-danger,
+  .btn-phi-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-block-size: 42px;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--phi-radius-md);
+    font-size: var(--phi-text-sm);
+    line-height: var(--leading-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .btn-phi-primary {
+    background-color: var(--accent-primary);
+    color: var(--accent-contrast);
+    border: 1px solid transparent;
+
+    &:hover:not(:disabled) {
+      background-color: var(--accent-primary-hover);
+    }
+  }
+
+  .btn-phi-secondary {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-control);
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      border-color: rgba(15, 118, 110, 0.35);
+    }
+  }
+
+  .btn-phi-gold {
+    background-color: var(--accent-gold-bg);
+    color: var(--accent-gold-strong);
+    border: 1px solid var(--accent-gold-border);
+
+    &:hover:not(:disabled) {
+      background-color: #FEF3C7;
+    }
+  }
+
+  .btn-phi-danger {
+    background-color: #FEF2F2;
+    color: #B91C1C;
+    border: 1px solid rgba(185, 28, 28, 0.22);
+
+    &:hover:not(:disabled) {
+      background-color: #FEE2E2;
+    }
+  }
+
+  .btn-phi-ghost {
+    background-color: transparent;
+    color: var(--accent-primary);
+    border: 1px solid transparent;
+
+    &:hover:not(:disabled) {
+      background-color: var(--accent-primary-soft);
+    }
+  }
+
+  /* Tombol Kecil / Chip: padding 6px 10px, tinggi min 26px (sentuhan nyaman di HP tetap lega) */
+  .btn-phi-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-block-size: 34px;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--phi-radius-pill);
+    font-size: var(--phi-text-sm);
+    line-height: var(--leading-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Floating Pill Bottom Navbar — DESAIN.md Section 6.2 (tinggi 68px, margin bawah 16px, pill 9999px) */
+  .floating-pill-nav {
+    position: fixed;
+    inset-inline: var(--space-md);
+    bottom: max(var(--space-md), env(safe-area-inset-bottom));
+    z-index: 30;
+    max-inline-size: 420px;
+    margin-inline: auto;
+    block-size: 68px;
+    border-radius: var(--phi-radius-pill);
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+    backdrop-filter: blur(12px);
+    padding-inline: var(--space-sm);
+  }
+}
+
+/* Forced Colors Mode (Windows High Contrast) — mengikuti standar color guide */
+@media (forced-colors: active) {
+  .surface-card,
+  .surface-card-padded,
+  .surface-hero,
+  .surface-subtle,
+  .floating-pill-nav {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .btn-phi-primary,
+  .btn-phi-secondary,
+  .btn-phi-gold,
+  .btn-phi-danger,
+  .btn-phi-chip {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Native <dialog> modal best practices */
 dialog.app-modal {
   padding: 0;
   border: 0;
@@ -43,16 +417,16 @@ dialog.app-modal:modal {
 }
 
 dialog.app-modal::backdrop {
-  background: rgba(6, 46, 33, 0.52);
-  backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 /* Form validation: show invalid styles only after user interaction (:user-invalid) */
 .field-input:is(:user-invalid, .user-invalid-fallback) {
-  border-color: #dc2626;
-  background-color: #fef2f2;
+  border-color: #DC2626;
+  background-color: #FEF2F2;
 }
 
 .field-input:is(:user-invalid, .user-invalid-fallback) + .field-error {
@@ -60,7 +434,7 @@ dialog.app-modal::backdrop {
 }
 
 .field-input:user-valid {
-  border-color: #10b981;
+  border-color: var(--accent-primary);
 }
 
 .field-error {
@@ -107,19 +481,19 @@ dialog.app-modal::backdrop {
   }
 
   .responsive-data-table.stack-on-narrow tr {
-    margin-block-end: 0.75rem;
-    border: 1px solid #d1fae5;
-    border-radius: 0.875rem;
-    background: #ffffff;
+    margin-block-end: var(--space-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--phi-radius-lg);
+    background: var(--bg-surface);
     overflow: hidden;
-    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.05);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .responsive-data-table.stack-on-narrow tbody th[scope="row"] {
     position: static;
-    background: #ecfdf5;
-    padding: 0.625rem 0.875rem;
-    border-bottom: 1px solid #d1fae5;
+    background: var(--bg-subtle);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--border-subtle);
     text-align: left;
   }
 
@@ -127,9 +501,9 @@ dialog.app-modal::backdrop {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 0.875rem;
-    border-bottom: 1px solid #f1f5f9;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--border-subtle);
     text-align: right;
   }
 
@@ -140,8 +514,8 @@ dialog.app-modal::backdrop {
   .responsive-data-table.stack-on-narrow td::before {
     content: attr(data-label);
     font-weight: 600;
-    color: #475569;
-    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-size: var(--phi-text-sm);
     text-align: left;
     flex-shrink: 0;
   }
@@ -159,9 +533,15 @@ dialog.app-modal::backdrop {
   white-space: nowrap !important;
 }
 
-/* Safe area padding for Android / mobile bottom bar */
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+/* Safe area spacing untuk mobile agar konten tidak tertutup floating pill navbar (68px + 16px + 26px) */
+.pb-floating-nav {
+  padding-bottom: calc(68px + var(--space-xl) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .pb-floating-nav {
+    padding-bottom: var(--space-2xl);
+  }
 }
 
 /* Print styles for Kartu Pelanggan, Kartu Pengurus QR & 58mm Thermal Receipt */
@@ -189,8 +569,6 @@ dialog.app-modal::backdrop {
     display: block !important;
   }
 
-  /* Saat dialog modal cetak (Struk 58mm / Kartu Pelanggan / Kartu Pengurus) terbuka,
-     sembunyikan seluruh halaman web (#root) agar Ctrl+P hanya mencetak isi struk/kartu tanpa halaman kosong */
   body:has(dialog.app-modal[open]) #root {
     display: none !important;
   }
@@ -251,7 +629,7 @@ dialog.app-modal::backdrop {
     width: 100% !important;
     max-width: 180mm !important;
     margin: 0 auto !important;
-    border: 1.5px solid #065f46 !important;
+    border: 1.5px solid #0F766E !important;
     box-shadow: none !important;
     page-break-inside: avoid;
     -webkit-print-color-adjust: exact;

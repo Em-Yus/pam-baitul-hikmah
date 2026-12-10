@@ -58,19 +58,19 @@ export function DepositsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-[var(--space-lg)]">
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-md)]">
         <div>
-          <h1 className="text-xl font-extrabold text-emerald-950">Verifikasi Setoran Penagih</h1>
-          <p className="text-xs text-slate-600">
+          <h1 className="phi-h1">Verifikasi Setoran Penagih</h1>
+          <p className="phi-meta mt-[var(--space-2xs)]">
             Konfirmasi uang tunai yang diserahkan penagih agar masuk ke kas terverifikasi Bendahara
             Musholla.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-right">
-          <p className="text-[11px] font-bold text-amber-800">Total Menunggu Verifikasi</p>
-          <p className="text-lg font-extrabold text-amber-950 tabular-nums">
+        <div className="rounded-[var(--phi-radius-lg)] border border-gold-border bg-gold-bg px-[var(--space-lg)] py-[var(--space-md)] text-right">
+          <p className="phi-overline text-gold-strong">Total Menunggu Verifikasi</p>
+          <p className="phi-kpi-value mt-[2px] text-gold-strong">
             {formatRupiah(totalPendingAmount)}
           </p>
         </div>
@@ -79,40 +79,37 @@ export function DepositsPage() {
       {message && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-bold text-emerald-900"
+          className="flex items-center gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)] text-[13px] font-semibold text-ink"
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          <CheckCircle2 className="h-4 w-4 text-accent" />
           <span>{message}</span>
         </div>
       )}
 
       {/* Setoran Menunggu Verifikasi per Penagih */}
-      <section className="space-y-4">
-        <h2 className="flex items-center gap-2 text-sm font-extrabold text-emerald-950">
-          <Clock className="h-4 w-4 text-amber-600" />
+      <section className="space-y-[var(--space-md)]">
+        <h2 className="phi-h2 flex items-center gap-[var(--space-xs)]">
+          <Clock className="h-4 w-4 text-gold" />
           Menunggu Setoran ({pendingPayments.length} transaksi)
         </h2>
 
         {groupedByCollector.length === 0 ? (
-          <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center">
-            <Wallet className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
-            <p className="text-sm font-bold text-emerald-950">Semua Setoran Sudah Terverifikasi</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="surface-card-padded py-[var(--space-xl)] text-center">
+            <Wallet className="mx-auto mb-[var(--space-sm)] h-[26px] w-[26px] text-accent" />
+            <p className="phi-h3">Semua Setoran Sudah Terverifikasi</p>
+            <p className="phi-meta mt-[var(--space-2xs)]">
               Tidak ada uang tagihan yang masih tertahan di penagih saat ini.
             </p>
           </div>
         ) : (
           groupedByCollector.map((group) => (
-            <div
-              key={group.collectorUid}
-              className="overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50/70 px-4 py-3">
+            <div key={group.collectorUid} className="surface-card overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-[var(--space-md)] border-b border-gold-border bg-gold-bg/70 px-[var(--space-lg)] py-[var(--space-md)]">
                 <div>
-                  <p className="text-sm font-extrabold text-emerald-950">{group.collectorName}</p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-[16px] font-bold text-ink">{group.collectorName}</p>
+                  <p className="phi-meta">
                     {group.items.length} pembayaran • Total siap setor:{' '}
-                    <strong className="text-amber-900">{formatRupiah(group.total)}</strong>
+                    <strong className="text-gold-strong">{formatRupiah(group.total)}</strong>
                   </p>
                 </div>
                 <button
@@ -125,7 +122,7 @@ export function DepositsPage() {
                       group.collectorName
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                  className="btn-phi-primary"
                 >
                   <CheckCheck className="h-4 w-4" />
                   {verifyingKey === group.collectorUid
@@ -134,22 +131,22 @@ export function DepositsPage() {
                 </button>
               </div>
 
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-[var(--border-subtle)]">
                 {group.items.map((p) => (
                   <li
                     key={p.paymentId}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-[var(--space-sm)] px-[var(--space-lg)] py-[var(--space-md)] text-[13px]"
                   >
                     <div>
-                      <p className="font-bold text-slate-900">
+                      <p className="font-semibold text-ink">
                         {p.customerCode} — {p.customerName}
                       </p>
-                      <p className="text-slate-500">
+                      <p className="phi-meta">
                         {p.receiptNo} • {formatPeriod(p.period)} • {formatDateTimeId(p.paidAt)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-emerald-800 tabular-nums">
+                    <div className="flex items-center gap-[var(--space-sm)]">
+                      <span className="font-bold text-accent tabular-nums">
                         {formatRupiah(p.amount)}
                       </span>
                       <button
@@ -158,7 +155,7 @@ export function DepositsPage() {
                         onClick={() =>
                           void handleVerify([p.paymentId], p.paymentId, p.customerName)
                         }
-                        className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-900 hover:bg-emerald-100"
+                        className="btn-phi-secondary !min-h-[36px] !py-[6px]"
                       >
                         Verifikasi
                       </button>
@@ -172,47 +169,57 @@ export function DepositsPage() {
       </section>
 
       {/* Riwayat Terverifikasi */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs">
-        <h2 className="mb-3 text-sm font-extrabold text-emerald-950">
-          Riwayat Kas Terverifikasi Terbaru
-        </h2>
+      <section className="surface-card-padded">
+        <h2 className="phi-h2 mb-[var(--space-md)]">Riwayat Kas Terverifikasi Terbaru</h2>
         <div
           tabIndex={0}
           role="region"
           aria-labelledby="verified-deposits-caption"
           className="table-wrapper"
         >
-          <table className="responsive-data-table stack-on-narrow text-xs">
+          <table className="responsive-data-table stack-on-narrow text-[13px]">
             <caption id="verified-deposits-caption" className="visually-hidden">
               Daftar setoran kas yang sudah diverifikasi Bendahara Musholla
             </caption>
             <thead>
-              <tr className="bg-emerald-50 text-left font-bold text-emerald-950">
-                <th className="px-3 py-2.5">Pelanggan</th>
-                <th className="px-3 py-2.5">Periode / Struk</th>
-                <th className="px-3 py-2.5">Penagih</th>
-                <th className="px-3 py-2.5">Diverifikasi Oleh</th>
-                <th className="px-3 py-2.5 text-right">Nominal</th>
+              <tr className="bg-subtle text-left text-[13px] font-semibold text-ink">
+                <th className="px-[var(--space-md)] py-[var(--space-sm)]">Pelanggan</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)]">Periode / Struk</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)]">Penagih</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)]">Diverifikasi Oleh</th>
+                <th className="px-[var(--space-md)] py-[var(--space-sm)] text-right">Nominal</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {verifiedPayments.map((p) => (
-                <tr key={p.paymentId}>
-                  <th scope="row" className="bg-white px-3 py-2.5 text-left font-bold text-slate-900">
+                <tr key={p.paymentId} className="hover:bg-canvas">
+                  <th
+                    scope="row"
+                    className="bg-surface px-[var(--space-md)] py-[var(--space-sm)] text-left font-semibold text-ink"
+                  >
                     {p.customerCode} — {p.customerName}
                   </th>
-                  <td data-label="Periode / Struk" className="px-3 py-2.5 text-slate-600">
+                  <td
+                    data-label="Periode / Struk"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-ink-secondary"
+                  >
                     {formatPeriod(p.period)} ({p.receiptNo})
                   </td>
-                  <td data-label="Penagih" className="px-3 py-2.5 text-slate-600">
+                  <td
+                    data-label="Penagih"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-ink-secondary"
+                  >
                     {p.collectorName}
                   </td>
-                  <td data-label="Verifikasi" className="px-3 py-2.5 text-emerald-700">
+                  <td
+                    data-label="Verifikasi"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-accent"
+                  >
                     {p.verifiedByName || '-'} • {formatDateTimeId(p.verifiedAt || p.paidAt)}
                   </td>
                   <td
                     data-label="Nominal"
-                    className="px-3 py-2.5 text-right font-extrabold text-emerald-800 tabular-nums"
+                    className="px-[var(--space-md)] py-[var(--space-sm)] text-right font-bold text-accent tabular-nums"
                   >
                     {formatRupiah(p.amount)}
                   </td>

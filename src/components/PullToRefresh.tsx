@@ -141,17 +141,17 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
         }}
       >
         <div
-          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-extrabold shadow-lg backdrop-blur ${
+          className={`inline-flex items-center gap-[var(--space-xs)] rounded-full border px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold shadow-lg backdrop-blur ${
             phase === 'ready' || phase === 'refreshing'
-              ? 'border-amber-300 bg-emerald-600 text-white'
+              ? 'border-accent bg-accent text-accent-contrast'
               : phase === 'done'
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                : 'border-emerald-200 bg-white/95 text-emerald-900'
+                ? 'border-accent-border bg-accent-soft text-accent'
+                : 'border-[var(--border-subtle)] bg-surface/95 text-ink'
           }`}
         >
           {phase === 'done' ? (
             <>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-accent" />
               <span>{isOnline ? 'Data diperbarui' : 'Data lokal siap (Offline)'}</span>
             </>
           ) : (

@@ -15,10 +15,10 @@ export const ROLE_SHORT_LABELS: Record<UserRole, string> = {
 };
 
 export const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
-  super_admin: 'bg-amber-100 text-amber-900 border-amber-300',
-  bendahara: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-  penagih: 'bg-teal-100 text-teal-900 border-teal-300',
-  pelanggan: 'bg-slate-100 text-slate-800 border-slate-300',
+  super_admin: 'bg-gold-bg text-gold-strong border-gold-border',
+  bendahara: 'bg-accent-soft text-accent border-accent-border',
+  penagih: 'bg-subtle text-ink-secondary border-[var(--border-subtle)]',
+  pelanggan: 'bg-subtle text-ink-secondary border-[var(--border-subtle)]',
 };
 
 export function isStaffRole(role: UserRole): boolean {

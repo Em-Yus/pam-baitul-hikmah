@@ -21,7 +21,12 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { BluetoothDeviceInfo, StaffRole, StaffUser } from '../types';
-import { canManageSettings, canManageUsers, ROLE_BADGE_CLASSES, ROLE_LABELS } from '../utils/permissions';
+import {
+  canManageSettings,
+  canManageUsers,
+  ROLE_BADGE_CLASSES,
+  ROLE_LABELS,
+} from '../utils/permissions';
 import {
   getSavedPrinter,
   isNativeAndroid,
@@ -55,7 +60,6 @@ export function SettingsPage() {
     resetDemoData,
   } = useApp();
 
-  // State Printer Bluetooth 58mm
   const [savedPrinter, setSavedPrinter] = useState<BluetoothDeviceInfo | null>(() =>
     getSavedPrinter()
   );
@@ -63,7 +67,6 @@ export function SettingsPage() {
   const [btLoading, setBtLoading] = useState(false);
   const [btMsg, setBtMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // State Update Otomatis (OTA)
   const [otaInfo, setOtaInfo] = useState<CurrentAppVersionInfo | null>(null);
   const [otaChecking, setOtaChecking] = useState(false);
   const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
@@ -83,7 +86,6 @@ export function SettingsPage() {
     }
   };
 
-  // State Pengaturan Tarif & Profil (Super Admin)
   const [orgName, setOrgName] = useState(settings.orgName);
   const [subOrgName, setSubOrgName] = useState(settings.subOrgName);
   const [address, setAddress] = useState(settings.address);
@@ -93,7 +95,6 @@ export function SettingsPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState('');
 
-  // State Kelola Staf & Kartu QR Pengurus (Super Admin)
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
@@ -105,7 +106,6 @@ export function SettingsPage() {
   const [staffErr, setStaffErr] = useState('');
   const [selectedStaffCard, setSelectedStaffCard] = useState<StaffUser | null>(null);
 
-  // State Reset / Atur Password Pengurus
   const [resetPassTarget, setResetPassTarget] = useState<StaffUser | null>(null);
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [showResetPass, setShowResetPass] = useState(false);
@@ -113,7 +113,6 @@ export function SettingsPage() {
   const [resetPassErr, setResetPassErr] = useState('');
   const [staffNotice, setStaffNotice] = useState('');
 
-  // State Edit & Hapus Pengurus (CRUD lengkap)
   const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
   const [editStaffName, setEditStaffName] = useState('');
   const [editStaffEmail, setEditStaffEmail] = useState('');
@@ -301,59 +300,59 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-[var(--space-lg)]">
       <div>
-        <h1 className="text-xl font-extrabold text-emerald-950">
+        <h1 className="phi-h1">
           {isAdmin ? 'Pengaturan, Printer 58mm & Pengurus' : 'Pengaturan Printer Thermal 58mm'}
         </h1>
-        <p className="text-xs text-slate-600">
+        <p className="phi-meta mt-[var(--space-2xs)]">
           Konfigurasi printer Bluetooth 58mm untuk penagihan lapangan serta pengelolaan tarif &amp;
           Kartu QR Pengurus.
         </p>
       </div>
 
-      {/* SECTION 1: PRINTER BLUETOOTH THERMAL 58MM (Untuk semua staf termasuk Penagih) */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* SECTION 1: PRINTER BLUETOOTH THERMAL 58MM */}
+      <section className="surface-card-padded space-y-[var(--space-md)]">
+        <div className="flex flex-wrap items-start justify-between gap-[var(--space-sm)]">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
-              <Bluetooth className="h-5 w-5 text-emerald-600" />
+            <h2 className="phi-h2 flex items-center gap-[var(--space-xs)]">
+              <Bluetooth className="h-5 w-5 text-accent" />
               Printer Thermal Bluetooth 58mm
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="phi-meta mt-[2px]">
               Mendukung printer thermal 58mm Bluetooth Classic (VSC, Panda, Eppos, Iware, RPP02N,
               MTP-II) pada Aplikasi Android (.apk).
             </p>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+            className={`phi-overline rounded-full border px-[10px] py-[4px] ${
               isNativeAndroid()
-                ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-amber-100 text-amber-900'
+                ? 'border-accent-border bg-accent-soft text-accent'
+                : 'border-gold-border bg-gold-bg text-gold-strong'
             }`}
           >
-            {isNativeAndroid() ? 'Mode APK Android Aktif' : 'Mode Browser Web (Fallback Print 58mm)'}
+            {isNativeAndroid() ? 'Mode APK Android Aktif' : 'Mode Browser Web'}
           </span>
         </div>
 
-        <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3.5 text-xs">
-          <p className="font-semibold text-slate-600">Printer Terpilih Saat Ini:</p>
+        <div className="surface-subtle p-[var(--space-md)] text-[13px]">
+          <p className="phi-overline text-ink-secondary">Printer Terpilih Saat Ini</p>
           {savedPrinter ? (
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-extrabold text-emerald-950">
+            <div className="mt-[var(--space-xs)] flex flex-wrap items-center justify-between gap-[var(--space-sm)]">
+              <p className="text-[16px] font-bold text-ink">
                 {savedPrinter.name}{' '}
-                <span className="font-mono text-xs font-normal text-slate-500">
+                <span className="font-mono text-[13px] font-normal text-ink-muted">
                   ({savedPrinter.address})
                 </span>
               </p>
-              <div className="flex gap-2">
+              <div className="flex gap-[var(--space-xs)]">
                 <button
                   type="button"
                   disabled={btLoading}
                   onClick={() => void handleTestPrint()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="btn-phi-primary !min-h-[36px] !py-[6px]"
                 >
-                  <Printer className="h-3.5 w-3.5" />
+                  <Printer className="h-4 w-4" />
                   Uji Cetak 58mm
                 </button>
                 <button
@@ -362,59 +361,62 @@ export function SettingsPage() {
                     savePreferredPrinter(null);
                     setSavedPrinter(null);
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                  className="btn-phi-secondary !min-h-[36px] !py-[6px]"
                 >
                   Lepas
                 </button>
               </div>
             </div>
           ) : (
-            <p className="mt-1 text-slate-500">Belum ada printer Bluetooth dipilih.</p>
+            <p className="phi-meta mt-[var(--space-2xs)]">Belum ada printer Bluetooth dipilih.</p>
           )}
         </div>
 
         {btMsg && (
           <div
             role="status"
-            className={`mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${
+            className={`flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border p-[var(--space-md)] text-[13px] ${
               btMsg.type === 'ok'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-300 bg-amber-50 text-amber-900'
+                ? 'border-accent-border bg-accent-soft text-ink'
+                : 'border-gold-border bg-gold-bg text-gold-strong'
             }`}
           >
             {btMsg.type === 'ok' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-[2px] h-4 w-4 shrink-0 text-accent" />
             ) : (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <AlertCircle className="mt-[2px] h-4 w-4 shrink-0 text-gold" />
             )}
             <span>{btMsg.text}</span>
           </div>
         )}
 
-        <div className="mt-3">
+        <div>
           <button
             type="button"
             disabled={btLoading}
             onClick={() => void handleScanPairedPrinters()}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950 hover:bg-emerald-100 disabled:opacity-50"
+            className="btn-phi-secondary"
           >
-            <RefreshCw className={`h-4 w-4 ${btLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 text-accent ${btLoading ? 'animate-spin' : ''}`} />
             Cari Printer Bluetooth yang Sudah Di-Pair
           </button>
         </div>
 
         {pairedDevices.length > 0 && (
-          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
+          <ul className="divide-y divide-[var(--border-subtle)] rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)]">
             {pairedDevices.map((dev) => (
-              <li key={dev.address} className="flex items-center justify-between gap-2 p-3 text-xs">
+              <li
+                key={dev.address}
+                className="flex items-center justify-between gap-[var(--space-sm)] p-[var(--space-md)] text-[13px]"
+              >
                 <div>
-                  <p className="font-bold text-slate-900">{dev.name}</p>
-                  <p className="font-mono text-[11px] text-slate-500">{dev.address}</p>
+                  <p className="font-bold text-ink">{dev.name}</p>
+                  <p className="font-mono text-ink-muted">{dev.address}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSelectPrinter(dev)}
-                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700"
+                  className="btn-phi-primary !min-h-[36px] !py-[6px]"
                 >
                   Pilih Printer
                 </button>
@@ -424,20 +426,20 @@ export function SettingsPage() {
         )}
       </section>
 
-      {/* SECTION 1B: UPDATE OTOMATIS APLIKASI (OTA SELF-HOSTED) */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* SECTION 1B: UPDATE OTOMATIS APLIKASI (OTA) */}
+      <section className="surface-card-padded space-y-[var(--space-md)]">
+        <div className="flex flex-wrap items-start justify-between gap-[var(--space-sm)]">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
-              <Smartphone className="h-5 w-5 text-emerald-600" />
+            <h2 className="phi-h2 flex items-center gap-[var(--space-xs)]">
+              <Smartphone className="h-5 w-5 text-accent" />
               Versi Aplikasi &amp; Update Otomatis (OTA)
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="phi-meta mt-[2px]">
               Pembaruan tampilan &amp; fitur diunduh langsung dari server Netlify tanpa perlu instal
               ulang file `.apk`.
             </p>
           </div>
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
+          <span className="phi-overline rounded-full border border-accent-border bg-accent-soft px-[10px] py-[4px] text-accent">
             Versi: {otaInfo?.bundleVersion || __APP_VERSION__}
           </span>
         </div>
@@ -445,19 +447,19 @@ export function SettingsPage() {
         {otaResult && (
           <div
             role="status"
-            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
+            className={`flex flex-wrap items-center justify-between gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border p-[var(--space-md)] text-[13px] ${
               otaResult.status === 'ready'
-                ? 'border-amber-300 bg-amber-50 text-amber-950'
+                ? 'border-gold-border bg-gold-bg text-gold-strong'
                 : otaResult.status === 'error'
                   ? 'border-red-200 bg-red-50 text-red-800'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-accent-border bg-accent-soft text-ink'
             }`}
           >
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-[var(--space-sm)]">
               {otaResult.status === 'error' ? (
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <AlertCircle className="mt-[2px] h-4 w-4 shrink-0 text-red-600" />
               ) : (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="mt-[2px] h-4 w-4 shrink-0 text-accent" />
               )}
               <span>
                 {otaResult.message}
@@ -468,21 +470,21 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => void applyOtaUpdateNow(otaResult.bundleId!)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-700"
+                className="btn-phi-primary !min-h-[36px] !py-[6px]"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-4 w-4" />
                 Mulai Ulang Sekarang
               </button>
             )}
           </div>
         )}
 
-        <div className="mt-3">
+        <div>
           <button
             type="button"
             disabled={otaChecking}
             onClick={() => void handleCheckOta()}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+            className="btn-phi-gold"
           >
             <RefreshCw className={`h-4 w-4 ${otaChecking ? 'animate-spin' : ''}`} />
             {otaChecking ? 'Mengecek & Mengunduh Update...' : 'Cek Pembaruan OTA Sekarang'}
@@ -492,27 +494,27 @@ export function SettingsPage() {
 
       {/* SECTION 2: TARIF & KOP ORGANISASI (Super Admin) */}
       {isAdmin && (
-        <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
-          <h2 className="mb-1 flex items-center gap-2 text-base font-extrabold text-emerald-950">
-            <Settings2 className="h-5 w-5 text-amber-600" />
+        <section className="surface-card-padded">
+          <h2 className="phi-h2 flex items-center gap-[var(--space-xs)]">
+            <Settings2 className="h-5 w-5 text-gold" />
             Tarif Air &amp; Kop Kartu/Struk
           </h2>
-          <p className="mb-4 text-xs text-slate-500">
+          <p className="phi-meta mt-[2px] mb-[var(--space-md)]">
             Perubahan tarif berlaku untuk pencatatan tagihan bulan berikutnya (riwayat tagihan lama
             tetap aman karena memakai snapshot tarif).
           </p>
 
           {settingsMsg && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <div className="mb-[var(--space-md)] flex items-center gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)] text-[13px] font-semibold text-ink">
+              <CheckCircle2 className="h-4 w-4 text-accent" />
               <span>{settingsMsg}</span>
             </div>
           )}
 
-          <form onSubmit={(e) => void handleSaveSettings(e)} className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <form onSubmit={(e) => void handleSaveSettings(e)} className="space-y-[var(--space-md)]">
+            <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
               <div>
-                <label htmlFor="set-org" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="set-org" className="block text-[13px] font-semibold text-ink">
                   Nama Layanan (Baris 1 Kop)
                 </label>
                 <input
@@ -521,11 +523,11 @@ export function SettingsPage() {
                   required
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  className="phi-input mt-[var(--space-xs)]"
                 />
               </div>
               <div>
-                <label htmlFor="set-sub" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="set-sub" className="block text-[13px] font-semibold text-ink">
                   Nama Musholla / Pengelola (Baris 2 Kop)
                 </label>
                 <input
@@ -534,13 +536,13 @@ export function SettingsPage() {
                   required
                   value={subOrgName}
                   onChange={(e) => setSubOrgName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  className="phi-input mt-[var(--space-xs)]"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="set-addr" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="set-addr" className="block text-[13px] font-semibold text-ink">
                 Alamat Wilayah (Baris 3 Kop)
               </label>
               <input
@@ -549,13 +551,13 @@ export function SettingsPage() {
                 required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="phi-input mt-[var(--space-xs)]"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
               <div>
-                <label htmlFor="set-tarif" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="set-tarif" className="block text-[13px] font-semibold text-ink">
                   Biaya Pakai per Kibik (Rp)
                 </label>
                 <input
@@ -566,11 +568,11 @@ export function SettingsPage() {
                   inputMode="numeric"
                   value={tarif}
                   onChange={(e) => setTarif(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold"
+                  className="phi-input mt-[var(--space-xs)] font-bold tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="set-admin" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="set-admin" className="block text-[13px] font-semibold text-ink">
                   Biaya Admin Bulanan (Rp)
                 </label>
                 <input
@@ -581,13 +583,13 @@ export function SettingsPage() {
                   inputMode="numeric"
                   value={adminFee}
                   onChange={(e) => setAdminFee(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold"
+                  className="phi-input mt-[var(--space-xs)] font-bold tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="set-footer" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="set-footer" className="block text-[13px] font-semibold text-ink">
                 Catatan Kaki Struk Pembayaran
               </label>
               <input
@@ -595,15 +597,11 @@ export function SettingsPage() {
                 type="text"
                 value={receiptFooter}
                 onChange={(e) => setReceiptFooter(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="phi-input mt-[var(--space-xs)]"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-            >
+            <button type="submit" disabled={savingSettings} className="btn-phi-primary">
               {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan'}
             </button>
           </form>
@@ -612,14 +610,14 @@ export function SettingsPage() {
 
       {/* SECTION 3: KELOLA PENGURUS & KARTU QR LOGIN (Super Admin) */}
       {allowUsers && (
-        <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <section className="surface-card-padded">
+          <div className="mb-[var(--space-md)] flex flex-wrap items-center justify-between gap-[var(--space-sm)]">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950">
-                <Users className="h-5 w-5 text-emerald-600" />
+              <h2 className="phi-h2 flex items-center gap-[var(--space-xs)]">
+                <Users className="h-5 w-5 text-accent" />
                 Kelola Pengurus &amp; Kartu QR Login
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="phi-meta mt-[2px]">
                 Cetak Kartu ID QR untuk login cepat setiap pengurus, atau cabut QR jika kartu hilang.
               </p>
             </div>
@@ -629,52 +627,52 @@ export function SettingsPage() {
                 setStaffErr('');
                 setAddStaffOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              className="btn-phi-primary"
             >
               <Plus className="h-4 w-4" />
               Tambah Pengurus
             </button>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-[var(--space-sm)]">
             {staffNotice && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900"
+                className="flex items-center gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)] text-[13px] font-semibold text-ink"
               >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
                 <span>{staffNotice}</span>
               </div>
             )}
             {staffUsers.map((u) => (
               <div
                 key={u.uid}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
+                className="flex flex-wrap items-center justify-between gap-[var(--space-md)] rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-canvas p-[var(--space-md)]"
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-extrabold text-emerald-950">{u.name}</p>
+                  <div className="flex flex-wrap items-center gap-[var(--space-xs)]">
+                    <p className="text-[16px] font-bold text-ink">{u.name}</p>
                     <span
-                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${ROLE_BADGE_CLASSES[u.role]}`}
+                      className={`phi-overline rounded-[var(--phi-radius-sm)] border px-[8px] py-[2px] ${ROLE_BADGE_CLASSES[u.role]}`}
                     >
                       {ROLE_LABELS[u.role]}
                     </span>
                     {!u.active && (
-                      <span className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                      <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-red-100 px-[8px] py-[2px] text-red-700">
                         Nonaktif
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="phi-meta mt-[2px]">
                     {u.email} {u.phone ? `• ${u.phone}` : ''}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-[var(--space-xs)]">
                   <button
                     type="button"
                     onClick={() => setSelectedStaffCard(u)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                    className="btn-phi-gold !min-h-[36px] !px-[10px] !py-[6px]"
                   >
                     <QrCode className="h-3.5 w-3.5" />
                     Kartu QR
@@ -682,7 +680,7 @@ export function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => openEditStaff(u)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-900"
+                    className="btn-phi-secondary !min-h-[36px] !px-[10px] !py-[6px]"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     Edit
@@ -695,9 +693,9 @@ export function SettingsPage() {
                       setResetPassErr('');
                       setShowResetPass(false);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                    className="btn-phi-secondary !min-h-[36px] !px-[10px] !py-[6px]"
                   >
-                    <KeyRound className="h-3.5 w-3.5" />
+                    <KeyRound className="h-3.5 w-3.5 text-accent" />
                     Password
                   </button>
                   {u.uid !== session.uid && (
@@ -705,7 +703,7 @@ export function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => void toggleStaffActive(u.uid)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="btn-phi-secondary !min-h-[36px] !px-[10px] !py-[6px]"
                       >
                         {u.active ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
@@ -717,7 +715,7 @@ export function SettingsPage() {
                         }}
                         aria-label={`Hapus ${u.name}`}
                         title="Hapus akun pengurus"
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+                        className="btn-phi-danger !min-h-[36px] !px-[10px] !py-[6px]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Hapus
@@ -731,37 +729,31 @@ export function SettingsPage() {
         </section>
       )}
 
-      {/* SECTION 4: STATUS MODE DEMO / FIREBASE */}
-      <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 text-xs text-amber-950">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-            <div>
-              <p className="font-extrabold">
-                Status Database:{' '}
-                {mode === 'firebase'
-                  ? 'Terhubung ke Firebase Cloud Firestore (Realtime & Offline Persistence)'
-                  : 'Mode Demo Lokal (Browser Storage)'}
-              </p>
-              <p className="mt-0.5 text-amber-900/80">
-                {mode === 'firebase'
-                  ? 'Seluruh perubahan data di Web & Android APK tersinkron otomatis secara realtime.'
-                  : 'Untuk menghubungkan ke Firebase Realtime Cloud + Push Notification gratis di Netlify, ikuti panduan singkat di file README.md.'}
-              </p>
-            </div>
+      {/* SECTION 4: STATUS DATABASE */}
+      <section className="surface-card flex flex-wrap items-center justify-between gap-[var(--space-md)] p-[var(--space-md)] text-[13px]">
+        <div className="flex items-start gap-[var(--space-sm)]">
+          <ShieldCheck className="mt-[2px] h-5 w-5 shrink-0 text-accent" />
+          <div>
+            <p className="font-bold text-ink">
+              Status Database:{' '}
+              {mode === 'firebase'
+                ? 'Terhubung ke Firebase Cloud Firestore (Realtime & Offline Persistence)'
+                : 'Mode Demo Lokal (Browser Storage)'}
+            </p>
+            <p className="phi-meta mt-[2px]">
+              {mode === 'firebase'
+                ? 'Seluruh perubahan data di Web & Android APK tersinkron otomatis secara realtime.'
+                : 'Untuk menghubungkan ke Firebase Realtime Cloud + Push Notification gratis di Netlify, ikuti panduan di README.md.'}
+            </p>
           </div>
-
-          {mode === 'demo' && (
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset Data Demo
-            </button>
-          )}
         </div>
+
+        {mode === 'demo' && (
+          <button type="button" onClick={resetDemoData} className="btn-phi-gold">
+            <RotateCcw className="h-4 w-4" />
+            Reset Data Demo
+          </button>
+        )}
       </section>
 
       {/* Modal Tambah Pengurus */}
@@ -772,15 +764,15 @@ export function SettingsPage() {
         subtitle="Otomatis menerbitkan Kartu ID QR Login yang dapat dicetak."
         maxWidthClass="w-[min(94vw,460px)]"
       >
-        <form onSubmit={(e) => void handleCreateStaff(e)} className="space-y-3.5">
+        <form onSubmit={(e) => void handleCreateStaff(e)} className="space-y-[var(--space-md)]">
           {staffErr && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            <div className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800">
               {staffErr}
             </div>
           )}
 
           <div>
-            <label htmlFor="st-name" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="st-name" className="block text-[13px] font-semibold text-ink">
               Nama Lengkap *
             </label>
             <input
@@ -790,12 +782,12 @@ export function SettingsPage() {
               value={staffName}
               onChange={(e) => setStaffName(e.target.value)}
               placeholder="Contoh: Bpk. Rahmat"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              className="phi-input mt-[var(--space-xs)]"
             />
           </div>
 
           <div>
-            <label htmlFor="st-email" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="st-email" className="block text-[13px] font-semibold text-ink">
               Email Login *
             </label>
             <input
@@ -805,20 +797,20 @@ export function SettingsPage() {
               value={staffEmail}
               onChange={(e) => setStaffEmail(e.target.value)}
               placeholder="penagih2@baitulhikmah.id"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              className="phi-input mt-[var(--space-xs)]"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
             <div>
-              <label htmlFor="st-role" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="st-role" className="block text-[13px] font-semibold text-ink">
                 Hak Akses (Role) *
               </label>
               <select
                 id="st-role"
                 value={staffRole}
                 onChange={(e) => setStaffRole(e.target.value as StaffRole)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+                className="phi-input mt-[var(--space-xs)] font-semibold"
               >
                 <option value="penagih">Penagih Bayaran</option>
                 <option value="bendahara">Bendahara Musholla</option>
@@ -826,7 +818,7 @@ export function SettingsPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="st-phone" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="st-phone" className="block text-[13px] font-semibold text-ink">
                 No. HP / WA
               </label>
               <input
@@ -835,16 +827,16 @@ export function SettingsPage() {
                 value={staffPhone}
                 onChange={(e) => setStaffPhone(e.target.value)}
                 placeholder="0812xxxxxxxx"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="phi-input mt-[var(--space-xs)]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="st-pass" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="st-pass" className="block text-[13px] font-semibold text-ink">
               Password Login *
             </label>
-            <p id="st-pass-hint" className="mt-0.5 mb-1 text-[11px] text-slate-500">
+            <p id="st-pass-hint" className="phi-meta mt-[2px] mb-[var(--space-xs)]">
               Minimal 6 karakter. Langsung aktif untuk login Email &amp; Password sekaligus Kartu QR.
             </p>
             <div className="relative">
@@ -858,33 +850,29 @@ export function SettingsPage() {
                 value={staffPassword}
                 onChange={(e) => setStaffPassword(e.target.value)}
                 placeholder="Minimal 6 karakter"
-                className="field-input w-full rounded-xl border border-slate-300 py-2.5 pr-11 pl-3.5 text-sm outline-none focus:border-emerald-500"
+                className="phi-input field-input !pr-[42px]"
               />
               <button
                 type="button"
                 onClick={() => setShowStaffPass((v) => !v)}
                 aria-label={showStaffPass ? 'Sembunyikan password' : 'Tampilkan password'}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                className="absolute top-1/2 right-[6px] inline-flex h-[34px] w-[34px] -translate-y-1/2 items-center justify-center rounded-[var(--phi-radius-sm)] text-ink-secondary hover:bg-subtle"
               >
                 {showStaffPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-[var(--space-sm)] pt-[var(--space-xs)]">
             <button
               type="button"
               disabled={savingStaff}
               onClick={() => setAddStaffOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+              className="btn-phi-secondary"
             >
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={savingStaff}
-              className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-            >
+            <button type="submit" disabled={savingStaff} className="btn-phi-primary">
               {savingStaff ? 'Membuat Akun...' : 'Simpan & Buat Kartu QR'}
             </button>
           </div>
@@ -902,21 +890,21 @@ export function SettingsPage() {
         maxWidthClass="w-[min(94vw,430px)]"
       >
         {resetPassTarget && (
-          <form onSubmit={(e) => void handleResetPasswordSubmit(e)} className="space-y-4">
+          <form onSubmit={(e) => void handleResetPasswordSubmit(e)} className="space-y-[var(--space-md)]">
             {resetPassErr && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
               >
                 {resetPassErr}
               </div>
             )}
 
             <div>
-              <label htmlFor="reset-pass-input" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="reset-pass-input" className="block text-[13px] font-semibold text-ink">
                 Password Baru *
               </label>
-              <p id="reset-pass-hint" className="mt-0.5 mb-1 text-[11px] text-slate-500">
+              <p id="reset-pass-hint" className="phi-meta mt-[2px] mb-[var(--space-xs)]">
                 Minimal 6 karakter. Berlaku langsung untuk login Email &amp; Password.
               </p>
               <div className="relative">
@@ -931,33 +919,29 @@ export function SettingsPage() {
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
                   placeholder="Masukkan password baru"
-                  className="field-input w-full rounded-xl border border-slate-300 py-2.5 pr-11 pl-3.5 text-sm outline-none focus:border-emerald-500"
+                  className="phi-input field-input !pr-[42px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowResetPass((v) => !v)}
                   aria-label={showResetPass ? 'Sembunyikan password' : 'Tampilkan password'}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                  className="absolute top-1/2 right-[6px] inline-flex h-[34px] w-[34px] -translate-y-1/2 items-center justify-center rounded-[var(--phi-radius-sm)] text-ink-secondary hover:bg-subtle"
                 >
                   {showResetPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex justify-end gap-[var(--space-sm)]">
               <button
                 type="button"
                 disabled={resetPassBusy}
                 onClick={() => setResetPassTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+                className="btn-phi-secondary"
               >
                 Batal
               </button>
-              <button
-                type="submit"
-                disabled={resetPassBusy}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-              >
+              <button type="submit" disabled={resetPassBusy} className="btn-phi-primary">
                 {resetPassBusy ? 'Menyimpan...' : 'Simpan Password'}
               </button>
             </div>
@@ -974,18 +958,18 @@ export function SettingsPage() {
         maxWidthClass="w-[min(94vw,460px)]"
       >
         {editingStaff && (
-          <form onSubmit={(e) => void handleEditStaffSubmit(e)} className="space-y-3.5">
+          <form onSubmit={(e) => void handleEditStaffSubmit(e)} className="space-y-[var(--space-md)]">
             {editStaffErr && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
               >
                 {editStaffErr}
               </div>
             )}
 
             <div>
-              <label htmlFor="ed-st-name" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="ed-st-name" className="block text-[13px] font-semibold text-ink">
                 Nama Lengkap *
               </label>
               <input
@@ -995,12 +979,12 @@ export function SettingsPage() {
                 autoFocus
                 value={editStaffName}
                 onChange={(e) => setEditStaffName(e.target.value)}
-                className="field-input mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="phi-input field-input mt-[var(--space-xs)]"
               />
             </div>
 
             <div>
-              <label htmlFor="ed-st-email" className="block text-xs font-bold text-slate-700">
+              <label htmlFor="ed-st-email" className="block text-[13px] font-semibold text-ink">
                 Email Login *
               </label>
               <input
@@ -1009,13 +993,13 @@ export function SettingsPage() {
                 required
                 value={editStaffEmail}
                 onChange={(e) => setEditStaffEmail(e.target.value)}
-                className="field-input mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="phi-input field-input mt-[var(--space-xs)]"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
               <div>
-                <label htmlFor="ed-st-role" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="ed-st-role" className="block text-[13px] font-semibold text-ink">
                   Hak Akses (Role) *
                 </label>
                 <select
@@ -1023,7 +1007,7 @@ export function SettingsPage() {
                   disabled={editingStaff.uid === session.uid}
                   value={editStaffRole}
                   onChange={(e) => setEditStaffRole(e.target.value as StaffRole)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold disabled:bg-slate-100"
+                  className="phi-input mt-[var(--space-xs)] font-semibold disabled:bg-subtle"
                 >
                   <option value="penagih">Penagih Bayaran</option>
                   <option value="bendahara">Bendahara Musholla</option>
@@ -1031,7 +1015,7 @@ export function SettingsPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="ed-st-phone" className="block text-xs font-bold text-slate-700">
+                <label htmlFor="ed-st-phone" className="block text-[13px] font-semibold text-ink">
                   No. HP / WA
                 </label>
                 <input
@@ -1040,25 +1024,21 @@ export function SettingsPage() {
                   value={editStaffPhone}
                   onChange={(e) => setEditStaffPhone(e.target.value)}
                   placeholder="0812xxxxxxxx"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  className="phi-input mt-[var(--space-xs)]"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-[var(--space-sm)] pt-[var(--space-xs)]">
               <button
                 type="button"
                 disabled={editStaffBusy}
                 onClick={() => setEditingStaff(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+                className="btn-phi-secondary"
               >
                 Batal
               </button>
-              <button
-                type="submit"
-                disabled={editStaffBusy}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-              >
+              <button type="submit" disabled={editStaffBusy} className="btn-phi-primary">
                 {editStaffBusy ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
@@ -1075,37 +1055,37 @@ export function SettingsPage() {
         maxWidthClass="w-[min(94vw,430px)]"
       >
         {deletingStaff && (
-          <div className="space-y-4">
+          <div className="space-y-[var(--space-md)]">
             {deleteStaffErr && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+                className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] text-red-800"
               >
                 {deleteStaffErr}
               </div>
             )}
 
-            <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs">
-              <p className="font-extrabold text-red-900">{deletingStaff.name}</p>
-              <p className="mt-0.5 text-slate-600">
+            <div className="rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px]">
+              <p className="font-bold text-red-900">{deletingStaff.name}</p>
+              <p className="phi-meta mt-[2px]">
                 {deletingStaff.email} • {ROLE_LABELS[deletingStaff.role]}
               </p>
             </div>
 
-            <p className="text-xs leading-relaxed text-slate-600">
+            <p className="phi-meta">
               Akun akan dihapus permanen dari Firebase Authentication dan daftar pengurus sehingga
               tidak dapat login (baik lewat email maupun Scan QR). Riwayat transaksi yang pernah
               dicatat oleh pengurus ini tetap aman tersimpan di pembukuan.
             </p>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex justify-end gap-[var(--space-sm)]">
               <button
                 type="button"
                 disabled={deleteStaffBusy}
                 onClick={() => void handleConfirmDeleteStaff()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex min-h-[42px] items-center gap-[var(--space-xs)] rounded-[var(--phi-radius-md)] bg-red-600 px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-55"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 {deleteStaffBusy ? 'Menghapus...' : 'Ya, Hapus Pengurus'}
               </button>
               <button
@@ -1113,7 +1093,7 @@ export function SettingsPage() {
                 autoFocus
                 disabled={deleteStaffBusy}
                 onClick={() => setDeletingStaff(null)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                className="btn-phi-secondary"
               >
                 Batal
               </button>

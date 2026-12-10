@@ -13,11 +13,9 @@ interface ModalDialogProps {
 }
 
 /**
- * Native <dialog> modal mengikuti standar modern-web-guidance:
+ * Native <dialog> modal mengikuti standar DESAIN.md (Golden Ratio) & modern-web-guidance:
  * - Dibuka dengan showModal() (top-layer, inert background, focus containment, Esc bawaan)
- * - Tidak memakai role="dialog" atau aria-modal secara manual
- * - Mendukung closedby="any" + fallback pointerdown/pointerup koordinat untuk browser lama
- * - Menggunakan <h1> untuk judul dialog yang dihubungkan via aria-labelledby
+ * - Permukaan bersih --bg-surface dengan border halus --border-subtle & radius --phi-radius-lg (16px)
  */
 export function ModalDialog({
   open,
@@ -55,7 +53,6 @@ export function ModalDialog({
 
     dialog.addEventListener('close', handleClose);
 
-    // Fallback light-dismiss ketika browser belum mendukung HTMLDialogElement.prototype.closedBy
     let cleanupBackdrop: (() => void) | undefined;
     if (closeOnBackdrop && !('closedBy' in HTMLDialogElement.prototype)) {
       let pressedOutside = false;
@@ -103,25 +100,27 @@ export function ModalDialog({
       {...closedByAttr}
     >
       <div
-        className={`${maxWidthClass} modal-shell flex max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl`}
+        className={`${maxWidthClass} modal-shell flex max-h-[92dvh] flex-col overflow-hidden rounded-[var(--phi-radius-lg)] border border-[var(--border-subtle)] bg-surface shadow-[0_20px_50px_rgba(15,23,42,0.16)]`}
       >
-        <div className="no-print flex items-start justify-between gap-3 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-amber-50 px-5 py-4">
+        <div className="no-print flex items-start justify-between gap-[var(--space-md)] border-b border-[var(--border-subtle)] bg-surface px-[var(--space-lg)] py-[var(--space-md)]">
           <div className="min-w-0">
-            <h1 id={titleId} className="truncate text-lg font-bold text-emerald-950">
+            <h1 id={titleId} className="phi-h2 truncate">
               {title}
             </h1>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p>}
+            {subtitle && <p className="phi-meta mt-[var(--space-2xs)]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Tutup dialog"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+            className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[var(--phi-radius-md)] border border-[var(--border-subtle)] bg-subtle text-ink-secondary transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="modal-body-scroll overflow-y-auto p-5">{children}</div>
+        <div className="modal-body-scroll overflow-y-auto px-[var(--space-md)] py-[var(--space-md)] sm:p-[var(--space-lg)]">
+          {children}
+        </div>
       </div>
     </dialog>
   );

@@ -87,29 +87,29 @@ export function OtaUpdateModal() {
       maxWidthClass="w-[min(90vw,400px)]"
     >
       {pending && (
-        <div className="space-y-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-emerald-50 to-amber-50 text-emerald-700 shadow-xs">
-            <Sparkles className="h-7 w-7 text-amber-600" />
+        <div className="space-y-[var(--space-md)] text-center">
+          <div className="mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-[var(--phi-radius-lg)] border border-gold-border bg-gold-bg text-gold">
+            <Sparkles className="h-[26px] w-[26px]" />
           </div>
 
-          <div className="space-y-1.5">
-            <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-xs font-extrabold text-emerald-900">
+          <div className="space-y-[var(--space-xs)]">
+            <span className="phi-overline inline-block rounded-full border border-accent-border bg-accent-soft px-[10px] py-[4px] text-accent">
               Versi {pending.version}
               {pending.sizeKb ? ` • ${pending.sizeKb} KB` : ''}
             </span>
-            <p className="text-sm leading-relaxed text-slate-700">
-              Pembaruan terbaru aplikasi <strong>PAM Air Satelit Baitul Hikmah</strong> sudah siap.
-              Silakan <strong>mulai ulang aplikasi</strong> untuk langsung menggunakan versi baru.
+            <p className="phi-meta text-ink-secondary">
+              Pembaruan terbaru aplikasi <strong className="text-ink">PAM Air Satelit Baitul Hikmah</strong> sudah siap.
+              Silakan <strong className="text-ink">mulai ulang aplikasi</strong> untuk langsung menggunakan versi baru.
             </p>
           </div>
 
-          <div className="space-y-2 pt-1">
+          <div className="space-y-[var(--space-sm)] pt-[var(--space-xs)]">
             <button
               type="button"
               autoFocus
               disabled={restarting}
               onClick={() => void handleRestartNow()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+              className="btn-phi-primary w-full"
             >
               <RefreshCw className={`h-4 w-4 ${restarting ? 'animate-spin' : ''}`} />
               {restarting ? 'Memulai Ulang Aplikasi...' : 'Mulai Ulang Sekarang'}
@@ -119,7 +119,7 @@ export function OtaUpdateModal() {
               type="button"
               disabled={restarting}
               onClick={() => setDismissedVersion(pending.version)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+              className="btn-phi-secondary w-full"
             >
               Nanti Saja (Terapkan saat buka ulang)
             </button>

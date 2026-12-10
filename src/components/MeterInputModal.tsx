@@ -50,7 +50,6 @@ export function MeterInputModal({
   const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Sinkronkan periode awal setiap kali modal baru dibuka untuk pelanggan
   useEffect(() => {
     if (open) {
       setPeriod(initialPeriod || getCurrentPeriod());
@@ -196,31 +195,31 @@ export function MeterInputModal({
             e.preventDefault();
             void handleSave(false);
           }}
-          className="space-y-4"
+          className="space-y-[var(--space-md)]"
         >
-          {/* Header Ringkas Pelanggan & Pilihan Periode */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-amber-50/70 p-3.5">
+          {/* Header Pelanggan & Pemilih Periode */}
+          <div className="surface-subtle flex flex-wrap items-center justify-between gap-[var(--space-md)] p-[var(--space-md)]">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">
+              <div className="flex flex-wrap items-center gap-[var(--space-xs)]">
+                <span className="phi-overline rounded-[var(--phi-radius-sm)] bg-accent px-[10px] py-[4px] text-accent-contrast">
                   {liveCustomer.customerCode}
                 </span>
                 {existingBill && (
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                    Mode Edit Tagihan
+                  <span className="phi-overline rounded-[var(--phi-radius-sm)] border border-gold-border bg-gold-bg px-[10px] py-[4px] text-gold-strong">
+                    Mode Edit
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-sm font-extrabold text-emerald-950">
+              <p className="mt-[var(--space-xs)] truncate text-[16px] leading-[22px] font-bold text-ink">
                 {liveCustomer.name}
               </p>
-              <p className="truncate text-[11px] text-slate-600">{liveCustomer.address || '-'}</p>
+              <p className="phi-meta truncate">{liveCustomer.address || '-'}</p>
             </div>
 
             <div className="shrink-0">
               <label
                 htmlFor="modal-meter-period"
-                className="block text-[11px] font-bold text-emerald-900"
+                className="phi-overline block text-ink-secondary"
               >
                 Periode Bulan
               </label>
@@ -230,19 +229,19 @@ export function MeterInputModal({
                 type="month"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                className="mt-1 rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-950 shadow-xs"
+                className="phi-input mt-[var(--space-xs)] !w-auto !text-[13px] font-semibold"
               />
             </div>
           </div>
 
           {isFreeMonth && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-teal-300 bg-teal-50 p-3 text-xs text-teal-950">
-              <Gift className="mt-0.5 h-4.5 w-4.5 shrink-0 text-teal-700" />
+            <div className="flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-accent-border bg-accent-soft p-[var(--space-md)] text-[13px] text-ink">
+              <Gift className="mt-[2px] h-4 w-4 shrink-0 text-accent" />
               <div>
-                <p className="font-extrabold">Promo Gratis 1 Bulan Pertama Aktif</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-teal-900/90">
+                <p className="font-bold text-accent">Promo Gratis 1 Bulan Pertama Aktif</p>
+                <p className="phi-meta mt-[var(--space-2xs)]">
                   Angka kibik tetap dicatat sebagai patokan meteran bulan ke-2, namun{' '}
-                  <strong>pemakaian air &amp; biaya admin otomatis Rp 0 (Lunas)</strong>.
+                  <strong className="text-ink">pemakaian air &amp; biaya admin otomatis Rp 0 (Lunas)</strong>.
                 </p>
               </div>
             </div>
@@ -251,27 +250,28 @@ export function MeterInputModal({
           {errorMsg && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"
+              className="flex items-start gap-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)] text-[13px] font-medium text-red-800"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="mt-[2px] h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* Input Meteran Sebelumnya vs Bulan Ini */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="text-xs font-semibold text-slate-500">Jumlah Kibik Bulan Lalu</p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">
-                {formatNumber(prevMeter)} <span className="text-sm font-semibold">m³</span>
+          {/* Meteran Lalu vs Bulan Ini */}
+          <div className="grid grid-cols-1 gap-[var(--space-md)] sm:grid-cols-2">
+            <div className="surface-subtle p-[var(--space-md)]">
+              <p className="phi-overline text-ink-secondary">Kibik Bulan Lalu</p>
+              <p className="phi-kpi-value mt-[var(--space-xs)] text-ink">
+                {formatNumber(prevMeter)}{' '}
+                <span className="text-[13px] font-semibold text-ink-secondary">m³</span>
               </p>
             </div>
 
             <div>
-              <label htmlFor="modal-curr-meter" className="block text-xs font-bold text-emerald-950">
+              <label htmlFor="modal-curr-meter" className="block text-[13px] font-semibold text-ink">
                 Jumlah Kibik Bulan Ini (m³) *
               </label>
-              <p id="modal-curr-meter-hint" className="mb-1 text-[11px] text-slate-500">
+              <p id="modal-curr-meter-hint" className="mt-[2px] mb-[var(--space-xs)] text-[13px] text-ink-muted">
                 Minimal {prevMeter} m³ (tidak dipakai = {prevMeter}).
               </p>
               <input
@@ -286,34 +286,32 @@ export function MeterInputModal({
                 value={currMeterInput}
                 onChange={(e) => setCurrMeterInput(e.target.value)}
                 placeholder={`>= ${prevMeter}`}
-                className="field-input w-full rounded-xl border-2 border-emerald-300 bg-white px-3.5 py-2.5 text-xl font-extrabold text-emerald-950 tabular-nums outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="phi-input field-input !text-[20px] font-bold tabular-nums"
               />
             </div>
           </div>
 
-          {/* Kalkulasi Otomatis */}
+          {/* Rincian Perhitungan Otomatis */}
           <div
-            className={`rounded-2xl border p-3.5 ${
+            className={`rounded-[var(--phi-radius-md)] border p-[var(--space-md)] ${
               isFreeMonth
-                ? 'border-teal-200 bg-teal-50/60'
-                : 'border-amber-200 bg-amber-50/60'
+                ? 'border-accent-border bg-accent-soft'
+                : 'border-[var(--border-subtle)] bg-canvas'
             }`}
           >
             <p
-              className={`mb-2 text-[11px] font-extrabold tracking-wide uppercase ${
-                isFreeMonth ? 'text-teal-900' : 'text-amber-900'
+              className={`phi-overline mb-[var(--space-sm)] ${
+                isFreeMonth ? 'text-accent' : 'text-ink-secondary'
               }`}
             >
               Rincian Perhitungan Otomatis{isFreeMonth ? ' • Promo Gratis Bln 1' : ''}
             </p>
-            <div className="space-y-1.5 text-xs sm:text-sm">
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-600">Pemakaian Bulan Ini</span>
+            <div className="space-y-[var(--space-xs)] text-[13px]">
+              <div className="flex justify-between gap-[var(--space-sm)]">
+                <span className="text-ink-secondary">Pemakaian Bulan Ini</span>
                 <span
                   className={`font-bold tabular-nums ${
-                    usagePreview !== null && usagePreview < 0
-                      ? 'text-red-600'
-                      : 'text-emerald-950'
+                    usagePreview !== null && usagePreview < 0 ? 'text-red-700' : 'text-ink'
                   }`}
                 >
                   {usagePreview === null
@@ -323,39 +321,35 @@ export function MeterInputModal({
                       : `${formatNumber(usagePreview)} m³`}
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-600">
+              <div className="flex justify-between gap-[var(--space-sm)]">
+                <span className="text-ink-secondary">
                   {isFreeMonth
                     ? 'Tagihan Pakai (Gratis Bulan Pertama)'
                     : `Tagihan Pakai (${usagePreview && usagePreview > 0 ? usagePreview : 0} m³ × ${formatRupiah(tarifUsed)})`}
                 </span>
-                <span className="font-semibold tabular-nums">
+                <span className="font-semibold text-ink tabular-nums">
                   {isFreeMonth ? (
-                    <span className="font-bold text-teal-800">Rp 0 (Gratis)</span>
+                    <span className="font-bold text-accent">Rp 0 (Gratis)</span>
                   ) : (
                     formatRupiah(usageChargePreview)
                   )}
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-600">
+              <div className="flex justify-between gap-[var(--space-sm)]">
+                <span className="text-ink-secondary">
                   {isFreeMonth ? 'Biaya Admin Bulanan (Gratis)' : 'Biaya Admin Bulanan (wajib)'}
                 </span>
-                <span className="font-semibold tabular-nums">
+                <span className="font-semibold text-ink tabular-nums">
                   {isFreeMonth ? (
-                    <span className="font-bold text-teal-800">Rp 0 (Gratis)</span>
+                    <span className="font-bold text-accent">Rp 0 (Gratis)</span>
                   ) : (
                     formatRupiah(adminUsed)
                   )}
                 </span>
               </div>
-              <div
-                className={`flex justify-between gap-2 border-t pt-2 text-sm font-extrabold text-emerald-950 sm:text-base ${
-                  isFreeMonth ? 'border-teal-300' : 'border-amber-300'
-                }`}
-              >
+              <div className="flex justify-between gap-[var(--space-sm)] border-t border-[var(--border-subtle)] pt-[var(--space-sm)] text-[16px] font-bold text-ink">
                 <span>Total Tagihan {formatPeriod(period)}</span>
-                <span className="tabular-nums">
+                <span className="text-accent tabular-nums">
                   {usagePreview !== null && usagePreview >= 0
                     ? isFreeMonth
                       ? 'Rp 0 (Lunas)'
@@ -367,7 +361,7 @@ export function MeterInputModal({
           </div>
 
           <div>
-            <label htmlFor="modal-meter-note" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="modal-meter-note" className="block text-[13px] font-semibold text-ink">
               Keterangan (Opsional — muncul di kolom KET. Kartu)
             </label>
             <input
@@ -377,22 +371,18 @@ export function MeterInputModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Contoh: Rumah kosong / meteran lancar"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500"
+              className="phi-input mt-[var(--space-xs)]"
             />
           </div>
 
           <div
-            className={`grid grid-cols-1 gap-2 pt-1 ${
+            className={`grid grid-cols-1 gap-[var(--space-sm)] pt-[var(--space-xs)] ${
               !onSavedAndPay || (isFreeMonth && liveCustomer.totalArrears === 0)
                 ? ''
                 : 'sm:grid-cols-2'
             }`}
           >
-            <button
-              type="submit"
-              disabled={saving || deleting}
-              className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving || deleting} className="btn-phi-primary w-full">
               {saving
                 ? 'Menyimpan...'
                 : isFreeMonth
@@ -405,7 +395,7 @@ export function MeterInputModal({
                 type="button"
                 disabled={saving || deleting}
                 onClick={() => void handleSave(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
+                className="btn-phi-gold w-full"
               >
                 <Wallet className="h-4 w-4" />
                 Simpan &amp; Langsung Bayar
@@ -415,17 +405,18 @@ export function MeterInputModal({
 
           {/* Batalkan / Hapus Tagihan (Khusus Super Admin & Bendahara pada Mode Edit) */}
           {existingBill && canCancelBill && (
-            <div className="border-t border-slate-200 pt-3">
+            <div className="border-t border-[var(--border-subtle)] pt-[var(--space-md)]">
               {existingBill.paidAmount > 0 || hasRelatedPayments ? (
-                <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                <p className="surface-subtle px-[var(--space-md)] py-[var(--space-sm)] text-[13px] text-ink-secondary">
                   Tagihan {formatPeriod(period)} sudah memiliki catatan pembayaran (
-                  <strong>{formatRupiah(existingBill.paidAmount)}</strong>) sehingga tidak dapat
-                  dibatalkan.
+                  <strong className="text-ink">{formatRupiah(existingBill.paidAmount)}</strong>)
+                  sehingga tidak dapat dibatalkan.
                 </p>
               ) : newerBill ? (
-                <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                <p className="surface-subtle px-[var(--space-md)] py-[var(--space-sm)] text-[13px] text-ink-secondary">
                   Tagihan {formatPeriod(period)} tidak dapat dibatalkan karena sudah ada pencatatan
-                  bulan yang lebih baru (<strong>{formatPeriod(newerBill.period)}</strong>). Hapus
+                  bulan yang lebih baru (
+                  <strong className="text-ink">{formatPeriod(newerBill.period)}</strong>). Hapus
                   dari bulan terbaru terlebih dahulu.
                 </p>
               ) : !confirmDeleteOpen ? (
@@ -433,20 +424,20 @@ export function MeterInputModal({
                   type="button"
                   disabled={saving || deleting}
                   onClick={() => setConfirmDeleteOpen(true)}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                  className="btn-phi-danger w-full"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                   Batalkan / Hapus Tagihan {formatPeriod(period)}
                 </button>
               ) : (
-                <div className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3.5">
-                  <div className="flex items-start gap-2 text-xs text-red-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <div className="space-y-[var(--space-sm)] rounded-[var(--phi-radius-md)] border border-red-200 bg-red-50 p-[var(--space-md)]">
+                  <div className="flex items-start gap-[var(--space-sm)] text-[13px] text-red-900">
+                    <AlertTriangle className="mt-[2px] h-4 w-4 shrink-0 text-red-600" />
                     <div>
-                      <p className="font-extrabold">
+                      <p className="font-bold">
                         Batalkan &amp; hapus tagihan {formatPeriod(period)}?
                       </p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-red-800/90">
+                      <p className="mt-[var(--space-2xs)] leading-[21px] text-red-800">
                         Data tagihan akan dihapus permanen dan meteran terakhir pelanggan otomatis
                         dikembalikan ke <strong>{formatNumber(prevMeter)} m³</strong> beserta
                         penyesuaian total tunggakan.
@@ -456,14 +447,14 @@ export function MeterInputModal({
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-[var(--space-sm)]">
                     <button
                       type="button"
                       disabled={deleting}
                       onClick={() => void handleDeleteBill()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:opacity-60"
+                      className="inline-flex min-h-[42px] items-center gap-[var(--space-xs)] rounded-[var(--phi-radius-md)] bg-red-600 px-[var(--space-md)] py-[var(--space-sm)] text-[13px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-55"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                       {deleting ? 'Menghapus...' : 'Ya, Hapus Tagihan'}
                     </button>
                     <button
@@ -471,7 +462,7 @@ export function MeterInputModal({
                       autoFocus
                       disabled={deleting}
                       onClick={() => setConfirmDeleteOpen(false)}
-                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                      className="btn-phi-secondary"
                     >
                       Batal
                     </button>
