@@ -316,21 +316,36 @@ export function CustomerCardModal({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-300">
-            <table className="w-full border-collapse text-xs">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`Tabel tagihan tahunan ${customer.name} tahun ${year}`}
+            className="table-wrapper rounded-[var(--phi-radius-md)] border border-slate-300"
+          >
+            <table className="responsive-data-table w-full text-xs">
               <thead>
-                <tr className="bg-emerald-100 text-emerald-950">
-                  <th className="border border-slate-300 px-2 py-2 text-center font-bold">NO</th>
-                  <th className="border border-slate-300 px-2.5 py-2 text-left font-bold">BULAN</th>
-                  <th className="border border-slate-300 px-2 py-2 text-right font-bold">
+                <tr className="bg-accent-soft text-ink">
+                  <th className="border border-slate-300 !bg-accent-soft px-2 py-2 text-center font-bold">
+                    NO
+                  </th>
+                  <th className="border border-slate-300 !bg-accent-soft px-2.5 py-2 text-left font-bold">
+                    BULAN
+                  </th>
+                  <th className="border border-slate-300 !bg-accent-soft px-2 py-2 text-right font-bold">
                     JUMLAH KIBIK
                   </th>
-                  <th className="border border-slate-300 px-2 py-2 text-right font-bold">
+                  <th className="border border-slate-300 !bg-accent-soft px-2 py-2 text-right font-bold">
                     PEMAKAIAN
                   </th>
-                  <th className="border border-slate-300 px-2 py-2 text-right font-bold">TAGIHAN</th>
-                  <th className="border border-slate-300 px-2 py-2 text-right font-bold">BAYAR</th>
-                  <th className="border border-slate-300 px-2.5 py-2 text-left font-bold">KET.</th>
+                  <th className="border border-slate-300 !bg-accent-soft px-2 py-2 text-right font-bold">
+                    TAGIHAN
+                  </th>
+                  <th className="border border-slate-300 !bg-accent-soft px-2 py-2 text-right font-bold">
+                    BAYAR
+                  </th>
+                  <th className="border border-slate-300 !bg-accent-soft px-2.5 py-2 text-left font-bold">
+                    KET.
+                  </th>
                 </tr>
               </thead>
               <tbody>

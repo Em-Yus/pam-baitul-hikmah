@@ -27,6 +27,9 @@ Seluruh pembuatan komponen baru, pembaruan tampilan, layout, tipografi, jarak (*
   - Dilarang memakai angka ukuran acak di luar skala Golden Ratio (`4px`, `6px`, `10px`, `16px`, `20px`, `26px`, `42px`, `68px`, `110px`, `9999px`).
   - Maksimal **1 tombol solid primer** (`--accent-primary`) per area/kartu agar hierarki aksi tetap tegas.
   - Pada mobile, pertahankan **Floating Pill Bottom Navbar** (tinggi `68px`, margin bawah `16px`, `border-radius: 9999px`).
+- **Standar Tabel Data (Wajib Sticky Header):**
+  - Setiap `<table>` di halaman maupun modal **WAJIB** dibungkus `.table-wrapper` (`tabIndex={0}`, `role="region"`, `aria-labelledby`/`aria-label`) dengan kelas `.responsive-data-table` agar `<thead>` & `<thead> th` selalu **sticky** (`position: sticky; inset-block-start: 0`) di dalam scrollport `max-block-size: min(61.8dvh, 540px)` dengan latar solid (`var(--bg-subtle)`) dan `scroll-padding-block-start` untuk aksesibilitas fokus.
+  - Pada `@media print`, `.table-wrapper` dan header sticky wajib di-reset (`max-block-size: none; overflow: visible; position: static`) agar seluruh baris tercetak utuh.
 
 ## 2. Pengaman Fungsional Proyek
 - Pertahankan arsitektur **100% gratis** (Firebase Spark + Netlify Free + Self-Hosted OTA).

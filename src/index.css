@@ -441,11 +441,15 @@ dialog.app-modal::backdrop {
   display: none;
 }
 
-/* Responsive data table using container queries & sticky headers */
+/* Responsive data table — Golden Ratio scrollport (61.8dvh) & sticky column/row headers */
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
+  max-block-size: min(61.8dvh, 540px);
+  scroll-padding-block-start: 48px;
+  overscroll-behavior: contain;
   container-type: inline-size;
+  border-radius: var(--phi-radius-md);
 }
 
 .responsive-data-table {
@@ -457,13 +461,29 @@ dialog.app-modal::backdrop {
 .responsive-data-table thead {
   position: sticky;
   inset-block-start: 0;
-  z-index: 2;
+  z-index: 3;
+}
+
+.responsive-data-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  box-shadow: inset 0 -1px 0 var(--border-subtle), 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* Sudut kiri atas tetap di atas kolom sticky saat scroll vertikal maupun horizontal */
+.responsive-data-table thead th:first-child {
+  inset-inline-start: 0;
+  z-index: 4;
 }
 
 .responsive-data-table tbody th[scope="row"] {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
+  background-color: var(--bg-surface);
 }
 
 @container (width < 600px) {
@@ -485,12 +505,16 @@ dialog.app-modal::backdrop {
     border: 1px solid var(--border-subtle);
     border-radius: var(--phi-radius-lg);
     background: var(--bg-surface);
-    overflow: hidden;
+    overflow: clip;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
+  /* Header baris tetap sticky di puncak tiap kartu saat scroll di layar sempit */
   .responsive-data-table.stack-on-narrow tbody th[scope="row"] {
-    position: static;
+    position: sticky;
+    inset-block-start: 0;
+    inset-inline-start: auto;
+    z-index: 2;
     background: var(--bg-subtle);
     padding: var(--space-sm) var(--space-md);
     border-bottom: 1px solid var(--border-subtle);
@@ -567,6 +591,19 @@ dialog.app-modal::backdrop {
 
   .print-only {
     display: block !important;
+  }
+
+  /* Reset scrollport & sticky pada semua tabel agar seluruh baris tercetak penuh */
+  .table-wrapper {
+    max-block-size: none !important;
+    overflow: visible !important;
+  }
+
+  .responsive-data-table thead,
+  .responsive-data-table thead th,
+  .responsive-data-table tbody th {
+    position: static !important;
+    box-shadow: none !important;
   }
 
   body:has(dialog.app-modal[open]) #root {
